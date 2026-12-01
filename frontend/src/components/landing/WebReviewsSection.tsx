@@ -21,14 +21,14 @@ export default function WebReviewsSection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
-  const [name, setName] = useState(currentUser?.fullName || '');
+  const [name, setName] = useState(currentUser?.name || '');
   const [comment, setComment] = useState('');
 
   useEffect(() => {
-    if (currentUser?.fullName && !name) {
-      setName(currentUser.fullName);
+    if (currentUser?.name && !name) {
+      setName(currentUser.name);
     }
-  }, [currentUser?.fullName, name]);
+  }, [currentUser?.name, name]);
 
   const activeRating = hoverRating || rating;
 
