@@ -303,13 +303,7 @@ BEGIN
     (sub3_id, ll3_id, 'Enterprise', 799000, CURRENT_TIMESTAMP - interval '15 days', CURRENT_TIMESTAMP + interval '350 days', true)
     ON CONFLICT ("Id") DO NOTHING;
 
-    -- INSERT PAYMENT TRANSACTIONS
-    INSERT INTO "PaymentTransactions" ("Id", "UserId", "SubscriptionId", "Amount", "PaymentMethod", "TransactionRef", "Description", "Status", "CreatedAt", "CompletedAt")
-    VALUES
-    (uuid_generate_v4(), ll1_id, NULL, 120000, 'MoMo', 'MOMO_LL1_SQL', 'Đẩy tin nổi bật 3 ngày', 'Completed', CURRENT_TIMESTAMP - interval '30 days', CURRENT_TIMESTAMP - interval '30 days'),
-    (uuid_generate_v4(), ll2_id, sub2_id, 299000, 'VNPay', 'VNP_LL2_SQL', 'Gói Pro 30 ngày (Chuyên nghiệp)', 'Completed', CURRENT_TIMESTAMP - interval '60 days', CURRENT_TIMESTAMP - interval '60 days'),
-    (uuid_generate_v4(), ll3_id, sub3_id, 799000, 'BankTransfer', 'BANK_LL3_SQL', 'Gói Doanh Nghiệp 30 ngày (Business)', 'Completed', CURRENT_TIMESTAMP - interval '15 days', CURRENT_TIMESTAMP - interval '15 days')
-    ON CONFLICT ("Id") DO NOTHING;
+    -- PaymentTransactions intentionally not seeded to avoid test payment data.
 
     -- INSERT VERIFICATION REQUESTS (CCCD)
     INSERT INTO "VerificationRequests" ("Id", "UserId", "DocumentType", "DocumentNumber", "FrontImageUrl", "BackImageUrl", "Status", "SubmittedAt", "ReviewedAt", "ReviewerId")
@@ -334,6 +328,20 @@ BEGIN
     INSERT INTO "TenantReviews" ("Id", "LandlordId", "TenantId", "LeaseContractId", "Rating", "Punctuality", "Cleanliness", "Respectfulness", "Comment")
     VALUES
     (uuid_generate_v4(), ll1_id, c3_id, lease1_id, 5, 5, 5, 5, 'Bạn Minh thanh toán tiền phòng rất đúng hạn, phòng ốc giữ gìn sạch sẽ ngăn nắp, giao tiếp lịch sự hòa đồng.')
+    ON CONFLICT ("Id") DO NOTHING;
+
+    -- INSERT ROOM REVIEWS (spread out over ~1 week)
+    INSERT INTO "RoomReviews" ("Id", "RoomId", "CustomerId", "Rating", "Comment", "CreatedAt")
+    VALUES
+    (uuid_generate_v4(), r1_id, c1_id, 5, 'Phòng studio view sông rất thoáng, nội thất mới y hình. Chủ nhà hỗ trợ nhiệt tình.', CURRENT_TIMESTAMP - interval '6 days 14 hours'),
+    (uuid_generate_v4(), r1_id, c2_id, 4, 'Vị trí trung tâm đi lại tiện, bảo vệ 24/7 an tâm. Giá hơi cao nhưng xứng đáng.', CURRENT_TIMESTAMP - interval '4 days 19 hours'),
+    (uuid_generate_v4(), r1_id, c4_id, 5, 'Cách âm tốt, ban công rộng rãi, buổi tối rất chill.', CURRENT_TIMESTAMP - interval '2 days 16 hours'),
+    (uuid_generate_v4(), r2_id, c2_id, 5, 'Phòng sạch sẽ, giờ giấc tự do không chung chủ nên rất thoải mái.', CURRENT_TIMESTAMP - interval '5 days 9 hours'),
+    (uuid_generate_v4(), r2_id, c5_id, 4, 'Gần chợ Tân Định tiện mua đồ ăn, wifi ổn định.', CURRENT_TIMESTAMP - interval '1 day 8 hours'),
+    (uuid_generate_v4(), r3_id, c3_id, 5, 'Ở đây hơn 2 tháng rồi, phòng đầy đủ tiện nghi, thang máy êm.', CURRENT_TIMESTAMP - interval '3 days 11 hours'),
+    (uuid_generate_v4(), r4_id, c4_id, 5, 'Khu Phú Mỹ Hưng cực kỳ yên tĩnh và an ninh, có hồ bơi gym miễn phí.', CURRENT_TIMESTAMP - interval '5 days 21 hours'),
+    (uuid_generate_v4(), r5_id, c1_id, 4, 'Gần RMIT đi bộ vài phút, phòng thoáng mát phù hợp sinh viên.', CURRENT_TIMESTAMP - interval '18 hours'),
+    (uuid_generate_v4(), r6_id, c5_id, 5, 'Gần ĐH FPT, wifi mạnh, giá sinh viên rất hợp lý.', CURRENT_TIMESTAMP - interval '5 hours')
     ON CONFLICT ("Id") DO NOTHING;
 
 END $seed$;

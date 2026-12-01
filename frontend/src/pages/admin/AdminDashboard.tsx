@@ -6,6 +6,7 @@ import { adminApi, RoomStatus } from '../../services/api';
 import { Users, UserCheck, Home, AlertTriangle, ArrowRight, DollarSign, ShieldCheck, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageMotion } from '../../components/common/Motion';
+import WebReviewsAdminPanel from '../../components/admin/WebReviewsAdminPanel';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -357,6 +358,8 @@ export default function AdminDashboard() {
           </Link>
         </div>
       </div>
+
+      <WebReviewsAdminPanel />
     </PageMotion>
   );
 }

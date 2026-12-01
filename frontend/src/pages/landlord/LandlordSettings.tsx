@@ -16,8 +16,8 @@ import {
 export default function LandlordSettings() {
   const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'payout' | 'legal'>('profile');
   const [bankName, setBankName] = useState(() => localStorage.getItem('dormi_bank_name') || 'Vietcombank');
-  const [bankAccount, setBankAccount] = useState(() => localStorage.getItem('dormi_bank_account') || '1023456789');
-  const [bankHolder, setBankHolder] = useState(() => localStorage.getItem('dormi_bank_holder') || 'NGUYEN VAN AN');
+  const [bankAccount, setBankAccount] = useState(() => localStorage.getItem('dormi_bank_account') || '');
+  const [bankHolder, setBankHolder] = useState(() => localStorage.getItem('dormi_bank_holder') || '');
   const [phoneNumber, setPhoneNumber] = useState('0901234567');
   const [loading, setLoading] = useState(true);
 

@@ -845,74 +845,9 @@ public static class DbSeeder
         );
 
         // ============================================================
-        // 10. PAYMENT TRANSACTIONS (Revenue tracking & billing)
+        // 10. PAYMENT TRANSACTIONS
         // ============================================================
-        db.PaymentTransactions.AddRange(
-            new PaymentTransaction
-            {
-                Id = Guid.NewGuid(),
-                UserId = ll2,
-                SubscriptionId = sub2.Id,
-                Amount = 299000,
-                PaymentMethod = "VNPay",
-                TransactionRef = "VNP_LL2_" + Guid.NewGuid().ToString("N")[..8].ToUpper(),
-                Description = "Gói Pro 30 ngày (Chuyên nghiệp)",
-                Status = "Completed",
-                CreatedAt = now.AddDays(-60),
-                CompletedAt = now.AddDays(-60)
-            },
-            new PaymentTransaction
-            {
-                Id = Guid.NewGuid(),
-                UserId = ll3,
-                SubscriptionId = sub3.Id,
-                Amount = 799000,
-                PaymentMethod = "BankTransfer",
-                TransactionRef = "BANK_LL3_" + Guid.NewGuid().ToString("N")[..8].ToUpper(),
-                Description = "Gói Doanh Nghiệp 30 ngày (Business)",
-                Status = "Completed",
-                CreatedAt = now.AddDays(-15),
-                CompletedAt = now.AddDays(-15)
-            },
-            new PaymentTransaction
-            {
-                Id = Guid.NewGuid(),
-                UserId = ll5,
-                SubscriptionId = sub5.Id,
-                Amount = 299000,
-                PaymentMethod = "VNPay",
-                TransactionRef = "VNP_LL5_" + Guid.NewGuid().ToString("N")[..8].ToUpper(),
-                Description = "Gói Pro 30 ngày (Chuyên nghiệp)",
-                Status = "Completed",
-                CreatedAt = now.AddDays(-45),
-                CompletedAt = now.AddDays(-45)
-            },
-            new PaymentTransaction
-            {
-                Id = Guid.NewGuid(),
-                UserId = ll1,
-                RoomId = rooms[0].Id,
-                Amount = 120000,
-                PaymentMethod = "MoMo",
-                TransactionRef = "MOMO_LL1_" + Guid.NewGuid().ToString("N")[..8].ToUpper(),
-                Description = "Đẩy tin nổi bật 3 ngày 'Studio Cao Cấp View Sông Sài Gòn'",
-                Status = "Completed",
-                CreatedAt = now.AddDays(-30),
-                CompletedAt = now.AddDays(-30)
-            },
-            new PaymentTransaction
-            {
-                Id = Guid.NewGuid(),
-                UserId = ll1,
-                SubscriptionId = sub1.Id,
-                Amount = 299000,
-                PaymentMethod = "VNPay",
-                TransactionRef = "VNP_LL1_PENDING",
-                Description = "Nâng cấp Gói Pro 30 ngày",
-                Status = "Pending",
-                CreatedAt = now.AddHours(-3)
-            }
-        );
+        // ponytail: intentionally do not seed test payment transactions so revenue/billing views stay clean.
 
         // ============================================================
         // 11. ROOM VIEWS & FAVORITES (Real Lead Analytics Funnel)

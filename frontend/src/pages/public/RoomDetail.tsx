@@ -6,10 +6,11 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { useStore } from '../../store/useStore';
 import { Toaster, toast } from 'sonner';
-import { ArrowLeft, CheckCircle, Heart, Share2 as ShareNetwork, AlertTriangle as Warning, CalendarCheck, X, MessageSquare, ShieldCheck, Camera, Check, FileText, Flame, Users, Building2 } from 'lucide-react';
-import { appointmentsApi, favoritesApi, roomsApi, trustSafetyApi, type RoomResponse, type TrustScoreBreakdown } from '../../services/api';
+import { ArrowLeft, CheckCircle, Heart, Share2 as ShareNetwork, AlertTriangle as Warning, CalendarCheck, X, MessageSquare, ShieldCheck, Camera, Check, FileText, Flame, Users, Building2, Star } from 'lucide-react';
+import { appointmentsApi, favoritesApi, reviewsApi, roomsApi, trustSafetyApi, type RoomResponse, type TrustScoreBreakdown } from '../../services/api';
 import RentalApplicationModal from '../../components/transaction/RentalApplicationModal';
 import TrustScoreModal from '../../components/trust/TrustScoreModal';
+import ReviewModal from '../../components/room/ReviewModal';
 import { modalBackdropVariants, modalContentVariants } from '../../utils/motion';
 import { getOptimizedImageUrl } from '../../utils/imageUtils';
 
@@ -24,6 +25,20 @@ export default function RoomDetail() {
   const [showGallery, setShowGallery] = useState(false);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [showTrustScoreModal, setShowTrustScoreModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewSummary, setReviewSummary] = useState<{
+    averageRating: number;
+    totalReviews: number;
+    reviews: Array<{
+      id: string;
+      customerId: string;
+      customerName: string;
+      customerAvatar?: string;
+      rating: number;
+      comment: string;
+      createdAt: string;
+    }>;
+  } | null>(null);
   const [trustScore, setTrustScore] = useState<TrustScoreBreakdown | null>(null);
   const [showScheduler, setShowScheduler] = useState(false);
   const [showApplicationModal, setShowApplicationModal] = useState(false);
@@ -63,6 +78,10 @@ export default function RoomDetail() {
 
       trustSafetyApi.getRoomTrustScore(id)
         .then(res => setTrustScore(res))
+        .catch(() => {});
+
+      reviewsApi.getRoomReviews(id)
+        .then(res => setReviewSummary(res))
         .catch(() => {});
 
       if (currentUser) {
@@ -450,6 +469,82 @@ export default function RoomDetail() {
               <p className="text-caption text-slate-600 leading-relaxed">
                 DORMI áp dụng công nghệ rà soát ảnh để ngăn chặn ảnh photoshop quá đà hoặc sai lệch thực tế. Chủ phòng được khuyến cáo định kỳ cập nhật ảnh chụp mới mỗi 5 - 8 tháng để đảm bảo phòng giống 100% so với thực tế khi khách đến xem.
               </p>
+            </div>
+
+            {/* Room Reviews Section */}
+            <div className="space-y-4 pt-2 border-t border-slate-200/80">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-h2 font-bold text-[#0F172A]">Đánh giá từ khách thuê</h2>
+                  {reviewSummary && reviewSummary.totalReviews > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-bold text-amber-700">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      {reviewSummary.averageRating} ({reviewSummary.totalReviews})
+                    </span>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (!currentUser) {
+                      toast.info('Vui lòng đăng nhập tài khoản khách thuê để đánh giá.');
+                      navigate('/auth');
+                      return;
+                    }
+                    setShowReviewModal(true);
+                  }}
+                >
+                  <Star className="w-4 h-4 mr-1.5 text-amber-500" />
+                  Viết đánh giá
+                </Button>
+              </div>
+
+              {reviewSummary && reviewSummary.reviews.length > 0 ? (
+                <div className="space-y-3">
+                  {reviewSummary.reviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-[#00153D] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                            {rev.customerName?.charAt(0)?.toUpperCase() || 'K'}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-[#0F172A]">{rev.customerName}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {new Date(rev.createdAt).toLocaleString('vi-VN', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`w-3.5 h-3.5 ${
+                                s <= rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-sm text-slate-500">
+                  Chưa có đánh giá nào cho phòng trọ này. Hãy là người đầu tiên chia sẻ trải nghiệm!
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -972,6 +1067,23 @@ export default function RoomDetail() {
           onClose={() => setShowTrustScoreModal(false)}
           roomId={roomData.id}
           roomTitle={roomData.title}
+        />
+      )}
+
+      {/* Review Popup Modal */}
+      {roomData && (
+        <ReviewModal
+          isOpen={showReviewModal}
+          onClose={() => setShowReviewModal(false)}
+          roomId={roomData.id}
+          roomTitle={roomData.title}
+          onSuccess={() => {
+            if (id) {
+              reviewsApi.getRoomReviews(id)
+                .then(res => setReviewSummary(res))
+                .catch(() => {});
+            }
+          }}
         />
       )}
     </motion.div>
