@@ -232,6 +232,12 @@ DECLARE
     r4_id uuid := 'd0000000-0000-0000-0000-000000000004';
     r5_id uuid := 'd0000000-0000-0000-0000-000000000005';
     r6_id uuid := 'd0000000-0000-0000-0000-000000000006';
+    r7_id uuid := 'd0000000-0000-0000-0000-000000000007';
+    r8_id uuid := 'd0000000-0000-0000-0000-000000000008';
+    r9_id uuid := 'd0000000-0000-0000-0000-000000000009';
+    r10_id uuid := 'd0000000-0000-0000-0000-000000000010';
+    r11_id uuid := 'd0000000-0000-0000-0000-000000000011';
+    r12_id uuid := 'd0000000-0000-0000-0000-000000000012';
 
     sub1_id uuid := 'e0000000-0000-0000-0000-000000000001';
     sub2_id uuid := 'e0000000-0000-0000-0000-000000000002';
@@ -264,7 +270,13 @@ BEGIN
     (r3_id, ll1_id, 'Căn Hộ Mini Trung Tâm Q.1', 'Căn hộ mini đầy đủ tiện nghi ngay trung tâm Quận 1. Gần Bến Thành, Phố đi bộ.', 6800000, 30.0, 'Wifi, Máy lạnh, Tủ lạnh, Bếp riêng, Thang máy, Bảo vệ 24/7', 'Căn hộ mini', '15 Lê Lợi, Q.1, TP.HCM', 10.7725, 106.7001, ST_SetSRID(ST_MakePoint(106.7001, 10.7725), 4326), 1),
     (r4_id, ll2_id, 'Căn Hộ Phú Mỹ Hưng Full Nội Thất', 'Căn hộ 2 phòng ngủ khu Phú Mỹ Hưng, an ninh tuyệt đối. Hồ bơi, gym, công viên.', 12000000, 70.0, 'Wifi, Máy lạnh, Tủ lạnh, Máy giặt, Ban công, Hồ bơi, Gym, Bảo vệ 24/7', 'Căn hộ', '101 Nguyễn Lương Bằng, Q.7, TP.HCM', 10.7285, 106.7218, ST_SetSRID(ST_MakePoint(106.7218, 10.7285), 4326), 1),
     (r5_id, ll2_id, 'Phòng Trọ Gần RMIT Quận 7', 'Phòng trọ thoáng mát gần RMIT, SC VivoCity. Khu an ninh, yên tĩnh. Phù hợp sinh viên.', 3800000, 25.0, 'Wifi, Máy lạnh, Giờ giấc tự do, Bãi giữ xe', 'Phòng trọ', '45 Nguyễn Văn Linh, Q.7, TP.HCM', 10.7315, 106.7050, ST_SetSRID(ST_MakePoint(106.7050, 10.7315), 4326), 1),
-    (r6_id, ll3_id, 'Phòng Trọ Gần ĐH FPT Thủ Đức', 'Phòng mới, sạch sẽ, gần ĐH FPT và khu công nghệ cao. Phù hợp sinh viên IT.', 3200000, 20.0, 'Wifi tốc độ cao, Máy lạnh, Giờ giấc tự do, Bãi giữ xe', 'Phòng trọ', 'Lô E2 Khu CNC, TP.Thủ Đức', 10.8540, 106.7900, ST_SetSRID(ST_MakePoint(106.7900, 10.8540), 4326), 1)
+    (r6_id, ll3_id, 'Phòng Trọ Gần ĐH FPT Thủ Đức', 'Phòng mới, sạch sẽ, gần ĐH FPT và khu công nghệ cao. Phù hợp sinh viên IT.', 3200000, 20.0, 'Wifi tốc độ cao, Máy lạnh, Giờ giấc tự do, Bãi giữ xe', 'Phòng trọ', 'Lô E2 Khu CNC, TP.Thủ Đức', 10.8540, 106.7900, ST_SetSRID(ST_MakePoint(106.7900, 10.8540), 4326), 1),
+    (r7_id, ll1_id, 'Phòng Trọ Gác Lửng Ung Văn Khiêm Bình Thạnh', 'Phòng mới sơn sửa sạch sẽ, có gác lửng rộng, kệ bếp nấu ăn, gần ĐH HUTECH và Ngoại Thương. Giờ giấc tự do, không chung chủ, khóa vân tay an ninh.', 3800000, 24.0, 'Wifi, Máy lạnh, Gác lửng, Kệ bếp, Khóa vân tay, Giờ giấc tự do', 'Phòng trọ', '128 Ung Văn Khiêm, P.25, Q.Bình Thạnh, TP.HCM', 10.8035, 106.7165, ST_SetSRID(ST_MakePoint(106.7165, 10.8035), 4326), 1),
+    (r8_id, ll2_id, 'Studio Full Nội Thất Nguyễn Thị Thập Q.7', 'Căn hộ studio mới 100%, trang bị sẵn giường nệm, tủ quần áo, máy lạnh, tủ lạnh, máy nước nóng. Gần Lotte Mart và ĐH RMIT, bảo vệ 24/7.', 4800000, 28.0, 'Wifi, Máy lạnh, Tủ lạnh, Giường nệm, Thang máy, Bảo vệ 24/7', 'Studio', '245 Nguyễn Thị Thập, P.Tân Phú, Q.7, TP.HCM', 10.7380, 106.7120, ST_SetSRID(ST_MakePoint(106.7120, 10.7380), 4326), 1),
+    (r9_id, ll3_id, 'Phòng Trọ Có Ban Công Lê Văn Việt Thủ Đức', 'Phòng thoáng mát có cửa sổ và ban công phơi đồ riêng, gần ngã tư Thủ Đức và Khu CNC. Điện 3.500đ/kWh, nước 100k/người, bãi giữ xe rộng rãi.', 3000000, 22.0, 'Wifi, Máy lạnh, Ban công, Bãi giữ xe, Không chung chủ', 'Phòng trọ', '312 Lê Văn Việt, P.Tăng Nhơn Phú B, TP.Thủ Đức', 10.8465, 106.7755, ST_SetSRID(ST_MakePoint(106.7755, 10.8465), 4326), 1),
+    (r10_id, ll4_id, 'Phòng Trọ Giá Rẻ Phan Văn Trị Gò Vấp', 'Phòng sạch đẹp gần Emart Gò Vấp và ĐH Công Nghiệp. Khu dân cư yên tĩnh, hẻm xe hơi, có máy giặt chung và camera an ninh 24/24.', 2900000, 18.0, 'Wifi, Máy giặt chung, Camera an ninh, Giờ giấc tự do', 'Phòng trọ', '410 Phan Văn Trị, P.7, Q.Gò Vấp, TP.HCM', 10.8260, 106.6880, ST_SetSRID(ST_MakePoint(106.6880, 10.8260), 4326), 1),
+    (r11_id, ll5_id, 'Căn Hộ Mini Full Đồ Nguyễn Xí Bình Thạnh', 'Căn hộ mini đầy đủ nội thất: máy lạnh, tủ lạnh, bếp từ, máy giặt riêng. Gần bến xe Miền Đông cũ, thuận tiện di chuyển vào trung tâm.', 5200000, 32.0, 'Wifi, Máy lạnh, Tủ lạnh, Máy giặt, Bếp từ, Thang máy', 'Căn hộ mini', '185 Nguyễn Xí, P.26, Q.Bình Thạnh, TP.HCM', 10.8125, 106.7085, ST_SetSRID(ST_MakePoint(106.7085, 10.8125), 4326), 1),
+    (r12_id, ll4_id, 'Phòng Trọ Sạch Sẽ Gần ĐH Văn Lang', 'Phòng mới xây gần ĐH Văn Lang cơ sở 3, phù hợp sinh viên ở 1-2 người. Có chỗ để xe miễn phí, wifi mạnh, không chung chủ.', 3300000, 20.0, 'Wifi tốc độ cao, Máy lạnh, Bãi giữ xe, Giờ giấc tự do', 'Phòng trọ', '68 Đặng Thùy Trâm, P.13, Q.Bình Thạnh, TP.HCM', 10.8285, 106.6995, ST_SetSRID(ST_MakePoint(106.6995, 10.8285), 4326), 1)
     ON CONFLICT ("Id") DO NOTHING;
 
     -- INSERT ROOM IMAGES
@@ -276,7 +288,17 @@ BEGIN
     (uuid_generate_v4(), r3_id, 'https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=800&q=80', true),
     (uuid_generate_v4(), r4_id, 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80', true),
     (uuid_generate_v4(), r5_id, 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80', true),
-    (uuid_generate_v4(), r6_id, 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80', true)
+    (uuid_generate_v4(), r6_id, 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80', true),
+    (uuid_generate_v4(), r7_id, 'https://pt123.cdn.static123.com/images/thumbs/900x600/fit/2024/05/31/cho-thue-nha-tro_1717149017.jpg', true),
+    (uuid_generate_v4(), r7_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2021/03/21/20200506092056-fz5tc_1616333054.jpg', false),
+    (uuid_generate_v4(), r8_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2024/12/19/2acbbbb05bbde6e3bfac5_1734601059.jpg', true),
+    (uuid_generate_v4(), r8_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2024/12/19/668bec6a0767ba39e3763_1734601059.jpg', false),
+    (uuid_generate_v4(), r9_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2021/03/21/20200506092114-gkpzq_1616333054.jpg', true),
+    (uuid_generate_v4(), r9_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2021/05/25/img-20210522-025921_1621912444.jpg', false),
+    (uuid_generate_v4(), r10_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2021/03/21/20191123100258-img20190821123849_1616333053.jpg', true),
+    (uuid_generate_v4(), r11_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2024/12/19/62193e71297c9422cd6d2_1734601060.jpg', true),
+    (uuid_generate_v4(), r11_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2024/12/19/c18d0efd1bf0a6aeffe11_1734601060.jpg', false),
+    (uuid_generate_v4(), r12_id, 'https://pt123.cdn.static123.com/images/thumbs/450x300/fit/2026/11/14/1000001455_1794634402.jpg', true)
     ON CONFLICT ("Id") DO NOTHING;
 
     -- INSERT ROOMMATE POSTS
