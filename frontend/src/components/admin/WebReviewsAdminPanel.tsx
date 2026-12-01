@@ -105,7 +105,25 @@ export default function WebReviewsAdminPanel() {
                   })}
                 </span>
               </div>
-              <p className="text-sm text-slate-700">{rev.comment}</p>
+              {rev.criteria && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    Giao diện: {rev.criteria.ui}/5
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    Tìm phòng: {rev.criteria.speed}/5
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    Tin cậy: {rev.criteria.trust}/5
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    Hỗ trợ: {rev.criteria.support}/5
+                  </span>
+                </div>
+              )}
+              <p className="text-sm text-slate-700">
+                {rev.comment ? rev.comment : <span className="italic text-slate-400">Không có nhận xét</span>}
+              </p>
             </div>
 
             <button

@@ -6,21 +6,24 @@ import { toast } from 'sonner';
 import { useStore } from '../../store/useStore';
 import { Button } from '../ui/Button';
 import { modalBackdropVariants, modalContentVariants } from '../../utils/motion';
-import { addWebReview } from '../../utils/webReviews';
+import { addWebReview, type WebReviewCriteria } from '../../utils/webReviews';
 
-const RATING_LABELS: Record<number, string> = {
-  1: 'Rất tệ',
-  2: 'Chưa hài lòng',
-  3: 'Bình thường',
-  4: 'Hài lòng',
-  5: 'Tuyệt vời',
-};
+const CRITERIA_LIST: Array<{ key: keyof WebReviewCriteria; label: string }> = [
+  { key: 'ui', label: 'Giao diện & Dễ dùng' },
+  { key: 'speed', label: 'Tốc độ & Tìm phòng' },
+  { key: 'trust', label: 'Độ tin cậy thông tin' },
+  { key: 'support', label: 'Hỗ trợ & Phản hồi' },
+];
 
 export default function WebReviewsSection() {
   const { currentUser } = useStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [hoverRating, setHoverRating] = useState(0);
+  const [criteria, setCriteria] = useState<WebReviewCriteria>({
+    ui: 5,
+    speed: 5,
+    trust: 5,
+    support: 5,
+  });
   const [name, setName] = useState(currentUser?.name || '');
   const [comment, setComment] = useState('');
 
@@ -30,20 +33,12 @@ export default function WebReviewsSection() {
     }
   }, [currentUser?.name, name]);
 
-  const activeRating = hoverRating || rating;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedComment = comment.trim();
-    if (!trimmedComment) {
-      toast.error('Vui lòng nhập nhận xét của bạn về website.');
-      return;
-    }
-
-    addWebReview(name, rating, trimmedComment);
+    addWebReview(name, criteria, comment);
     toast.success('Cảm ơn bạn đã gửi đánh giá! Quản trị viên đã ghi nhận phản hồi của bạn.');
     setComment('');
-    setRating(5);
+    setCriteria({ ui: 5, speed: 5, trust: 5, support: 5 });
     setIsModalOpen(false);
   };
 
@@ -91,7 +86,7 @@ export default function WebReviewsSection() {
                   <div>
                     <h3 className="text-lg font-bold text-[#0F172A]">Đánh giá website Dormi</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Chia sẻ cảm nhận của bạn để chúng tôi cải thiện tốt hơn.
+                      Chấm điểm theo từng tiêu chí bên dưới.
                     </p>
                   </div>
                   <button
@@ -105,31 +100,31 @@ export default function WebReviewsSection() {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="flex flex-col items-center py-3 px-4 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setRating(star)}
-                          onMouseEnter={() => setHoverRating(star)}
-                          onMouseLeave={() => setHoverRating(0)}
-                          className="p-1 transition-transform hover:scale-110 cursor-pointer"
-                          aria-label={`${star} sao`}
-                        >
-                          <Star
-                            className={`w-7 h-7 transition-colors ${
-                              star <= activeRating
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-slate-300'
-                            }`}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                    <span className="text-xs font-semibold text-amber-600 mt-2">
-                      {RATING_LABELS[activeRating]} ({activeRating}/5)
-                    </span>
+                  <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                    {CRITERIA_LIST.map(({ key, label }) => (
+                      <div key={key} className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-700">{label}</span>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setCriteria((prev) => ({ ...prev, [key]: star }))}
+                              className="p-0.5 transition-transform hover:scale-110 cursor-pointer"
+                              aria-label={`${label} ${star} sao`}
+                            >
+                              <Star
+                                className={`w-5 h-5 transition-colors ${
+                                  star <= criteria[key]
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-slate-300'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
 
                   <div>
@@ -148,19 +143,19 @@ export default function WebReviewsSection() {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Nhận xét của bạn
+                      Nhận xét thêm (không bắt buộc)
                     </label>
                     <textarea
-                      rows={4}
+                      rows={3}
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
-                      placeholder="Bạn thấy trải nghiệm tìm phòng trên Dormi thế nào?"
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 resize-none"
+                      placeholder="Có thể bỏ trống..."
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 resize-none"
                       maxLength={500}
                     />
                   </div>
 
-                  <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <div className="flex items-center justify-end gap-2.5 pt-1">
                     <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                       Hủy
                     </Button>

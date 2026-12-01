@@ -1,65 +1,81 @@
+export interface WebReviewCriteria {
+  ui: number;       // Giao diện & Dễ dùng
+  speed: number;    // Tốc độ & Tìm phòng
+  trust: number;    // Độ tin cậy thông tin
+  support: number;  // Hỗ trợ & Phản hồi
+}
+
 export interface WebReview {
   id: string;
   customerName: string;
   rating: number;
+  criteria: WebReviewCriteria;
   comment: string;
   createdAt: string;
 }
 
-const STORAGE_KEY = 'dormi_web_reviews_v1';
+const STORAGE_KEY = 'dormi_web_reviews_v2';
 
-const SEED_ITEMS: Array<{ name: string; rating: number; comment: string }> = [
-  { name: 'Nguyễn Minh Anh', rating: 5, comment: 'Web tìm phòng rất nhanh, lọc theo quận và giá cực kỳ tiện.' },
-  { name: 'Trần Quốc Bảo', rating: 5, comment: 'Ảnh phòng trên Dormi khá sát thực tế, đi xem không bị hụt hẫng.' },
-  { name: 'Lê Thảo Vy', rating: 4, comment: 'Giao diện dễ dùng, đặt lịch xem phòng trực tiếp với chủ nhà rất gọn.' },
-  { name: 'Phạm Đức Huy', rating: 5, comment: 'Tính năng ghép bạn ở ghép giúp mình tìm được bạn cùng phòng hợp tính.' },
-  { name: 'Võ Ngọc Hân', rating: 5, comment: 'Rất thích phần điểm tin cậy của phòng, xem là biết chủ trọ uy tín hay không.' },
-  { name: 'Đặng Hoàng Nam', rating: 4, comment: 'Tìm được phòng gần ĐH Bách Khoa chỉ trong 2 ngày nhờ bộ lọc.' },
-  { name: 'Bùi Thị Lan', rating: 5, comment: 'Web chạy mượt trên điện thoại, thao tác lưu phòng yêu thích tiện.' },
-  { name: 'Huỳnh Tấn Phát', rating: 5, comment: 'Không bị spam tin ảo như mấy trang rao vặt khác, rất ưng.' },
-  { name: 'Ngô Khánh Linh', rating: 4, comment: 'Mục chi tiết phòng ghi rõ điện nước, cọc, tiện ích nên đỡ phải hỏi nhiều.' },
-  { name: 'Dương Văn Khoa', rating: 5, comment: 'Đặt lịch xem phòng xong có thông báo nhắc nhở, rất chuyên nghiệp.' },
-  { name: 'Trương Mỹ Duyên', rating: 5, comment: 'Mình là tân sinh viên mới lên SG, nhờ Dormi mà thuê được phòng ưng ý.' },
-  { name: 'Lý Gia Hưng', rating: 4, comment: 'Bản đồ định vị vị trí phòng chính xác, dễ ước lượng đường đi làm.' },
-  { name: 'Phan Thanh Trúc', rating: 5, comment: 'Chủ trọ xác thực CCCD nên mình cảm thấy an tâm hơn hẳn khi chuyển cọc.' },
-  { name: 'Vũ Đình Trọng', rating: 3, comment: 'Web ổn, nhưng mong có thêm nhiều phòng khu vực Gò Vấp hơn nữa.' },
-  { name: 'Đỗ Phương Thảo', rating: 5, comment: 'Thiết kế sạch sẽ, hiện đại, không rối mắt quảng cáo.' },
-  { name: 'Nguyễn Hữu Phước', rating: 5, comment: 'Nhắn tin trực tiếp với chủ trọ ngay trên web rất tiện, phản hồi nhanh.' },
-  { name: 'Trần Bảo Ngọc', rating: 4, comment: 'Tính năng so sánh giá và tiện ích giúp mình chọn được phòng hợp túi tiền.' },
-  { name: 'Lê Văn Tài', rating: 5, comment: 'Đã thuê được căn hộ mini ở Q.3 qua Dormi, mọi thứ minh bạch.' },
-  { name: 'Phạm Quỳnh Như', rating: 5, comment: 'Rất hữu ích cho sinh viên, đặc biệt là phần cam kết chống ảnh ảo.' },
-  { name: 'Hoàng Gia Bảo', rating: 4, comment: 'Tìm phòng ghép nhanh, hồ sơ bạn ở ghép hiển thị thói quen sinh hoạt rõ.' },
-  { name: 'Võ Thị Thu Hà', rating: 5, comment: 'Mình thích cách web hiển thị tổng chi phí dự kiến khi dọn vào.' },
-  { name: 'Đinh Công Minh', rating: 5, comment: 'Tốc độ tải trang nhanh, lọc phòng không bị giật lag.' },
-  { name: 'Bùi Ngọc Ánh', rating: 4, comment: 'Hỗ trợ xem hợp đồng và lịch hẹn ngay trong tài khoản cá nhân rất tiện.' },
-  { name: 'Tạ Quang Khải', rating: 5, comment: 'Trang web đáng tin cậy nhất mình từng dùng để tìm trọ ở TP.HCM.' },
-  { name: 'Mai Thị Hồng', rating: 5, comment: 'Đội ngũ hỗ trợ nhiệt tình, giao diện tiếng Việt dễ hiểu.' },
-  { name: 'Nguyễn Tiến Dũng', rating: 4, comment: 'Bộ lọc phòng theo trường đại học rất thực tế cho sinh viên.' },
-  { name: 'Trần Thu Trang', rating: 5, comment: 'Mình đã giới thiệu Dormi cho mấy đứa bạn cùng lớp tìm trọ.' },
-  { name: 'Lê Hoàng Long', rating: 5, comment: 'Thông tin phòng cập nhật liên tục, ít gặp tình trạng phòng đã cho thuê.' },
-  { name: 'Phạm Minh Thư', rating: 4, comment: 'Giao diện đẹp, màu sắc dịu mắt, xem phòng ban đêm không bị chói.' },
-  { name: 'Võ Văn Kiệt', rating: 5, comment: 'Tìm được phòng trọ gần RMIT giá ổn áp, chủ nhà dễ tính.' },
-  { name: 'Đặng Thị Kim Oanh', rating: 5, comment: 'Quy trình xác minh 3 lớp tạo cảm giác an toàn cho người đi thuê.' },
-  { name: 'Huỳnh Đức Thịnh', rating: 4, comment: 'Web tốt, mong sớm có thêm app di động để nhận thông báo tiện hơn.' },
-  { name: 'Ngô Thanh Vân', rating: 5, comment: 'Rất hài lòng với trải nghiệm tìm phòng trên Dormi.' },
-  { name: 'Dương Quốc Trung', rating: 5, comment: 'Không mất phí môi giới, làm việc thẳng với chủ nhà là điểm cộng lớn.' },
-  { name: 'Trương Thị Bích', rating: 4, comment: 'Mục đánh giá từ người thuê trước giúp mình tránh được nhiều phòng kém.' },
-  { name: 'Lý Minh Quân', rating: 5, comment: 'Tìm phòng ở Thủ Đức cực nhanh, nhiều lựa chọn cho sinh viên IT.' },
-  { name: 'Phan Ngọc Mai', rating: 5, comment: 'Web có tâm, chú trọng trải nghiệm người dùng và sự minh bạch.' },
-  { name: 'Vũ Hải Đăng', rating: 3, comment: 'Một số khu vực ngoại thành còn hơi ít phòng, hy vọng sẽ mở rộng thêm.' },
-  { name: 'Đỗ Thị Cẩm Tú', rating: 5, comment: 'Mình thích tính năng lưu phòng yêu thích để cuối tuần đi xem một lượt.' },
-  { name: 'Nguyễn Nhật Hào', rating: 5, comment: 'Trải nghiệm mượt mà từ lúc tìm kiếm đến lúc đặt lịch xem phòng.' },
-  { name: 'Trần Anh Tuấn', rating: 4, comment: 'Thông tin diện tích và giá cả rõ ràng, không mập mờ.' },
-  { name: 'Lê Thị Diễm My', rating: 5, comment: 'Đã tìm được phòng studio ưng ý ở Bình Thạnh nhờ Dormi.' },
-  { name: 'Phạm Hoàng Phúc', rating: 5, comment: 'Rất tiện lợi cho người bận rộn không có nhiều thời gian đi tìm trọ.' },
-  { name: 'Hoàng Thị Yến', rating: 4, comment: 'Giao diện trực quan, bố cục rõ ràng, dễ tìm thông tin.' },
-  { name: 'Võ Minh Trí', rating: 5, comment: 'Chức năng lọc phòng đã xác thực giúp tiết kiệm rất nhiều thời gian.' },
-  { name: 'Đinh Thị Tuyết', rating: 5, comment: 'Cảm ơn Dormi, mình đã ổn định chỗ ở chỉ sau vài ngày tìm kiếm.' },
-  { name: 'Bùi Văn Thắng', rating: 4, comment: 'Web hoạt động ổn định, hỗ trợ tốt trên cả máy tính lẫn điện thoại.' },
-  { name: 'Tạ Thị Hương', rating: 5, comment: 'Đánh giá 5 sao cho sự minh bạch và tiện lợi của nền tảng.' },
-  { name: 'Mai Quốc Việt', rating: 5, comment: 'Sẽ tiếp tục sử dụng Dormi nếu sau này có nhu cầu chuyển phòng.' },
-  { name: 'Nguyễn Bảo Châu', rating: 5, comment: 'Nền tảng tìm trọ hiện đại, phù hợp với sinh viên và người đi làm trẻ.' },
+const SEED_ITEMS: Array<{
+  name: string;
+  criteria: WebReviewCriteria;
+  comment: string;
+}> = [
+  { name: 'Nguyễn Minh Anh', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: 'ok' },
+  { name: 'Trần Quốc Bảo', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: 'ổn áp' },
+  { name: 'Lê Thảo Vy', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: '' },
+  { name: 'Phạm Đức Huy', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: 'nhanh gọn' },
+  { name: 'Võ Ngọc Hân', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'tốt' },
+  { name: 'Đặng Hoàng Nam', criteria: { ui: 4, speed: 5, trust: 4, support: 4 }, comment: 'tìm phòng lẹ' },
+  { name: 'Bùi Thị Lan', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: '' },
+  { name: 'Huỳnh Tấn Phát', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: 'ngon' },
+  { name: 'Ngô Khánh Linh', criteria: { ui: 4, speed: 4, trust: 5, support: 4 }, comment: 'dễ dùng' },
+  { name: 'Dương Văn Khoa', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: 'được' },
+  { name: 'Trương Mỹ Duyên', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: '' },
+  { name: 'Lý Gia Hưng', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'xài ổn' },
+  { name: 'Phan Thanh Trúc', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: 'okela' },
+  { name: 'Vũ Đình Trọng', criteria: { ui: 3, speed: 3, trust: 4, support: 3 }, comment: 'tạm' },
+  { name: 'Đỗ Phương Thảo', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: '' },
+  { name: 'Nguyễn Hữu Phước', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: 'tiện' },
+  { name: 'Trần Bảo Ngọc', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'ổn' },
+  { name: 'Lê Văn Tài', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: '' },
+  { name: 'Phạm Quỳnh Như', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'duyệt' },
+  { name: 'Hoàng Gia Bảo', criteria: { ui: 4, speed: 5, trust: 4, support: 4 }, comment: 'lọc nhanh' },
+  { name: 'Võ Thị Thu Hà', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: '' },
+  { name: 'Đinh Công Minh', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: 'mượt' },
+  { name: 'Bùi Ngọc Ánh', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'cũng được' },
+  { name: 'Tạ Quang Khải', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'chất lượng' },
+  { name: 'Mai Thị Hồng', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: '' },
+  { name: 'Nguyễn Tiến Dũng', criteria: { ui: 4, speed: 4, trust: 4, support: 3 }, comment: 'tạm ổn' },
+  { name: 'Trần Thu Trang', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'ưng' },
+  { name: 'Lê Hoàng Long', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: '' },
+  { name: 'Phạm Minh Thư', criteria: { ui: 4, speed: 4, trust: 5, support: 4 }, comment: 'đẹp' },
+  { name: 'Võ Văn Kiệt', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: 'ok nha' },
+  { name: 'Đặng Thị Kim Oanh', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: '' },
+  { name: 'Huỳnh Đức Thịnh', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'xài được' },
+  { name: 'Ngô Thanh Vân', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'tốt' },
+  { name: 'Dương Quốc Trung', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: '' },
+  { name: 'Trương Thị Bích', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'ổn' },
+  { name: 'Lý Minh Quân', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'nhanh' },
+  { name: 'Phan Ngọc Mai', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: '' },
+  { name: 'Vũ Hải Đăng', criteria: { ui: 3, speed: 3, trust: 3, support: 4 }, comment: 'hơi ít phòng' },
+  { name: 'Đỗ Thị Cẩm Tú', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: 'tiện lợi' },
+  { name: 'Nguyễn Nhật Hào', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: '' },
+  { name: 'Trần Anh Tuấn', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'rõ ràng' },
+  { name: 'Lê Thị Diễm My', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'ok' },
+  { name: 'Phạm Hoàng Phúc', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: '' },
+  { name: 'Hoàng Thị Yến', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'dễ nhìn' },
+  { name: 'Võ Minh Trí', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'chuẩn' },
+  { name: 'Đinh Thị Tuyết', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: '' },
+  { name: 'Bùi Văn Thắng', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: 'ổn định' },
+  { name: 'Tạ Thị Hương', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: '5 sao' },
+  { name: 'Mai Quốc Việt', criteria: { ui: 5, speed: 4, trust: 5, support: 4 }, comment: '' },
+  { name: 'Nguyễn Bảo Châu', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'hay' },
 ];
+
+function avgRating(c: WebReviewCriteria): number {
+  return Math.round((c.ui + c.speed + c.trust + c.support) / 4);
+}
 
 function buildInitialReviews(): WebReview[] {
   const now = Date.now();
@@ -71,7 +87,8 @@ function buildInitialReviews(): WebReview[] {
     return {
       id: `web-rev-${idx + 1}`,
       customerName: item.name,
-      rating: item.rating,
+      rating: avgRating(item.criteria),
+      criteria: item.criteria,
       comment: item.comment,
       createdAt: new Date(now - offsetMs).toISOString(),
     };
@@ -97,12 +114,17 @@ export function getWebReviews(): WebReview[] {
   return initial;
 }
 
-export function addWebReview(customerName: string, rating: number, comment: string): WebReview[] {
+export function addWebReview(
+  customerName: string,
+  criteria: WebReviewCriteria,
+  comment: string
+): WebReview[] {
   const current = getWebReviews();
   const newReview: WebReview = {
     id: `web-rev-${Date.now()}`,
     customerName: customerName.trim() || 'Khách trải nghiệm',
-    rating,
+    rating: avgRating(criteria),
+    criteria,
     comment: comment.trim(),
     createdAt: new Date().toISOString(),
   };
