@@ -272,8 +272,8 @@ export default function RoomDetail() {
       </div>
 
       {hasRealPhotos ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[40vh] md:h-[55vh]">
-          <div className="md:col-span-2 h-full bg-white shadow-clay-soft rounded-[18px] overflow-hidden relative group cursor-pointer p-2" onClick={() => setShowGallery(true)}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[40vh] md:h-[55vh] overflow-hidden">
+          <div className="md:col-span-2 h-full min-h-0 bg-white shadow-clay-soft rounded-[18px] overflow-hidden relative group cursor-pointer p-2" onClick={() => setShowGallery(true)}>
             <div className="w-full h-full rounded-[14px] overflow-hidden">
               <img 
                 src={getOptimizedImageUrl(photos[0], 1200)} 
@@ -288,8 +288,8 @@ export default function RoomDetail() {
               </Button>
             </div>
           </div>
-          <div className="hidden md:flex flex-col gap-6 h-full">
-            <div className="flex-1 bg-white shadow-clay-soft rounded-[18px] p-2 cursor-pointer" onClick={() => setShowGallery(true)}>
+          <div className="hidden md:flex flex-col gap-6 h-full min-h-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-hidden bg-white shadow-clay-soft rounded-[18px] p-2 cursor-pointer" onClick={() => setShowGallery(true)}>
               <img 
                 src={getOptimizedImageUrl(photos[1] || photos[0], 600)} 
                 alt="Room 2" 
@@ -298,7 +298,7 @@ export default function RoomDetail() {
                 className="w-full h-full object-cover rounded-[14px] transition-transform hover:scale-[1.02]" 
               />
             </div>
-            <div className="flex-1 bg-white shadow-clay-soft rounded-[18px] p-2 relative group cursor-pointer" onClick={() => setShowGallery(true)}>
+            <div className="flex-1 min-h-0 overflow-hidden bg-white shadow-clay-soft rounded-[18px] p-2 relative group cursor-pointer" onClick={() => setShowGallery(true)}>
               <img 
                 src={getOptimizedImageUrl(photos[2] || photos[0], 600)} 
                 alt="Room 3" 
