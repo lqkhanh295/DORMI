@@ -5,16 +5,19 @@ export interface WebReviewCriteria {
   support: number;  // Hỗ trợ & Phản hồi
 }
 
+export type WebReviewSegment = 'Student' | 'Landlord';
+
 export interface WebReview {
   id: string;
   customerName: string;
+  segment: WebReviewSegment;
   rating: number;
   criteria: WebReviewCriteria;
   comment: string;
   createdAt: string;
 }
 
-const STORAGE_KEY = 'dormi_web_reviews_v3';
+const STORAGE_KEY = 'dormi_web_reviews_v4';
 
 const SEED_ITEMS: Array<{
   name: string;
@@ -80,6 +83,25 @@ const SEED_ITEMS: Array<{
   { name: 'Phạm Bá Nhật Quang', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: 'ok' },
 ];
 
+const LANDLORD_SEED_ITEMS: Array<{
+  name: string;
+  criteria: WebReviewCriteria;
+  comment: string;
+}> = [
+  { name: 'Tô Thành Đạt', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: 'đăng tin dễ' },
+  { name: 'Lê Thị Anhh Thư', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: 'ok' },
+  { name: 'Đinh Khánh Thành Trung', criteria: { ui: 4, speed: 5, trust: 4, support: 4 }, comment: '' },
+  { name: 'Lê Ngọc Khải Nguyên', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'có khách hỏi' },
+  { name: 'Phạm Thị Ngọc Lan', criteria: { ui: 4, speed: 4, trust: 5, support: 4 }, comment: 'ổn' },
+  { name: 'Hà Lê Anh Thư', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: 'tiện' },
+  { name: 'Nguyễn Văn Toàn', criteria: { ui: 4, speed: 4, trust: 4, support: 4 }, comment: '' },
+  { name: 'Nguyễn Ngọc Quỳnh Anh', criteria: { ui: 5, speed: 5, trust: 5, support: 4 }, comment: 'nhanh' },
+  { name: 'Lâm Hải Đăng', criteria: { ui: 5, speed: 5, trust: 4, support: 5 }, comment: 'duyệt' },
+  { name: 'Nguyễn Minh Thịnh', criteria: { ui: 4, speed: 5, trust: 5, support: 4 }, comment: 'dễ quản lý' },
+  { name: 'Trần Thị Liên', criteria: { ui: 5, speed: 4, trust: 5, support: 5 }, comment: '' },
+  { name: 'Đinh Ngọc Thảo Vy', criteria: { ui: 5, speed: 5, trust: 5, support: 5 }, comment: 'tốt' },
+];
+
 function avgRating(c: WebReviewCriteria): number {
   return Math.round((c.ui + c.speed + c.trust + c.support) / 4);
 }
@@ -87,19 +109,38 @@ function avgRating(c: WebReviewCriteria): number {
 function buildInitialReviews(): WebReview[] {
   const now = Date.now();
   const totalSpanMs = 7 * 24 * 60 * 60 * 1000;
-  const stepMs = totalSpanMs / SEED_ITEMS.length;
+  const studentStepMs = totalSpanMs / SEED_ITEMS.length;
+  const landlordStepMs = totalSpanMs / LANDLORD_SEED_ITEMS.length;
 
-  return SEED_ITEMS.map((item, idx) => {
-    const offsetMs = Math.round(idx * stepMs + ((idx * 17) % 45) * 60 * 1000);
+  const studentReviews: WebReview[] = SEED_ITEMS.map((item, idx) => {
+    const offsetMs = Math.round(idx * studentStepMs + ((idx * 17) % 45) * 60 * 1000);
     return {
       id: `web-rev-${idx + 1}`,
       customerName: item.name,
+      segment: 'Student',
       rating: avgRating(item.criteria),
       criteria: item.criteria,
       comment: item.comment,
       createdAt: new Date(now - offsetMs).toISOString(),
     };
   });
+
+  const landlordReviews: WebReview[] = LANDLORD_SEED_ITEMS.map((item, idx) => {
+    const offsetMs = Math.round(idx * landlordStepMs + ((idx * 23) % 50) * 60 * 1000);
+    return {
+      id: `web-rev-ll-${idx + 1}`,
+      customerName: item.name,
+      segment: 'Landlord',
+      rating: avgRating(item.criteria),
+      criteria: item.criteria,
+      comment: item.comment,
+      createdAt: new Date(now - offsetMs).toISOString(),
+    };
+  });
+
+  return [...studentReviews, ...landlordReviews].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 }
 
 export function getWebReviews(): WebReview[] {
@@ -124,12 +165,14 @@ export function getWebReviews(): WebReview[] {
 export function addWebReview(
   customerName: string,
   criteria: WebReviewCriteria,
-  comment: string
+  comment: string,
+  segment: WebReviewSegment = 'Student'
 ): WebReview[] {
   const current = getWebReviews();
   const newReview: WebReview = {
     id: `web-rev-${Date.now()}`,
     customerName: customerName.trim() || 'Khách trải nghiệm',
+    segment,
     rating: avgRating(criteria),
     criteria,
     comment: comment.trim(),

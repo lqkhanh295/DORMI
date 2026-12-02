@@ -1,11 +1,12 @@
 import { useState, useMemo } from 'react';
 import { Star, Search, Trash2 } from 'lucide-react';
 import { Card } from '../ui/Card';
-import { getWebReviews, deleteWebReview, type WebReview } from '../../utils/webReviews';
+import { getWebReviews, deleteWebReview, type WebReview, type WebReviewSegment } from '../../utils/webReviews';
 
 export default function WebReviewsAdminPanel() {
   const [reviews, setReviews] = useState<WebReview[]>(() => getWebReviews());
   const [starFilter, setStarFilter] = useState<number>(0);
+  const [segmentFilter, setSegmentFilter] = useState<'All' | WebReviewSegment>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   const averageRating = useMemo(() => {
@@ -17,13 +18,14 @@ export default function WebReviewsAdminPanel() {
   const filteredReviews = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return reviews.filter((r) => {
+      if (segmentFilter !== 'All' && (r.segment || 'Student') !== segmentFilter) return false;
       if (starFilter > 0 && r.rating !== starFilter) return false;
       if (q && !r.customerName.toLowerCase().includes(q) && !r.comment.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [reviews, starFilter, searchQuery]);
+  }, [reviews, segmentFilter, starFilter, searchQuery]);
 
   const handleDelete = (id: string) => {
     setReviews(deleteWebReview(id));
@@ -58,6 +60,23 @@ export default function WebReviewsAdminPanel() {
           </div>
 
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+            {(['All', 'Student', 'Landlord'] as const).map((seg) => (
+              <button
+                key={seg}
+                type="button"
+                onClick={() => setSegmentFilter(seg)}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  segmentFilter === seg
+                    ? 'bg-white text-[#0F172A] shadow-xs'
+                    : 'text-slate-600 hover:text-[#0F172A]'
+                }`}
+              >
+                {seg === 'All' ? 'Tất cả' : seg === 'Student' ? 'Sinh viên' : 'Chủ trọ'}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
             {[0, 5, 4, 3, 2, 1].map((star) => (
               <button
                 key={star}
@@ -85,6 +104,15 @@ export default function WebReviewsAdminPanel() {
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-[#0F172A]">{rev.customerName}</span>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    rev.segment === 'Landlord'
+                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  }`}
+                >
+                  {rev.segment === 'Landlord' ? 'Chủ trọ' : 'Sinh viên'}
+                </span>
                 <div className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
