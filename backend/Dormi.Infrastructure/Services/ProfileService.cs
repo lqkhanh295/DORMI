@@ -8,16 +8,19 @@ using Dormi.Domain.Entities;
 using Dormi.Domain.Enums;
 using Dormi.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Dormi.Infrastructure.Services;
 
 public class ProfileService : IProfileService
 {
     private readonly DormiDbContext _db;
+    private readonly IMemoryCache? _memCache;
 
-    public ProfileService(DormiDbContext db)
+    public ProfileService(DormiDbContext db, IMemoryCache? memCache = null)
     {
         _db = db;
+        _memCache = memCache;
     }
 
     public async Task<ServiceResult<CustomerProfileDto>> GetCustomerProfileAsync(Guid userId)
@@ -54,6 +57,7 @@ public class ProfileService : IProfileService
         if (dto.IsLookingForRoommate.HasValue) user.IsLookingForRoommate = dto.IsLookingForRoommate.Value;
 
         await _db.SaveChangesAsync();
+        _memCache?.Remove($"roommate_recs:{userId}");
         return ServiceResult<object>.Ok(new { message = "Cập nhật hồ sơ thành công.", fullName = user.FullName, avatarUrl = user.AvatarUrl });
     }
 

@@ -11,6 +11,150 @@ import {
 import { roommatesApi, type RoommatePostResponse } from '../../services/api';
 import { toast } from 'sonner';
 
+const LEGACY_FALLBACK_AVATAR = '1534528741775-53994a69daeb';
+const AVATAR_GRADIENTS = [
+  'from-[#00153D] to-[#1E3A8A]',
+  'from-[#0F4C81] to-[#2563EB]',
+  'from-[#1E293B] to-[#475569]',
+  'from-[#065F46] to-[#059669]',
+  'from-[#312E81] to-[#4F46E5]'
+];
+
+function getInitials(name: string): string {
+  const parts = (name || 'U').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function getGradientClass(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
+}
+
+function RoommateAvatar({ src, name, variant }: { src?: string; name: string; variant: 'small' | 'card' }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasValidSrc = Boolean(src && !src.includes(LEGACY_FALLBACK_AVATAR) && failedSrc !== src);
+
+  if (hasValidSrc) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        onError={() => setFailedSrc(src || null)}
+        className={variant === 'small'
+          ? 'w-12 h-12 rounded-full object-cover border border-slate-200 shrink-0'
+          : 'w-full h-full object-cover'}
+      />
+    );
+  }
+
+  const initials = getInitials(name);
+  const gradient = getGradientClass(name);
+
+  if (variant === 'small') {
+    return (
+      <div
+        aria-label={name}
+        className={`w-12 h-12 rounded-full bg-gradient-to-br ${gradient} text-white font-bold text-sm flex items-center justify-center shrink-0 border border-slate-200 shadow-xs select-none`}
+      >
+        {initials}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-label={name}
+      className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center select-none`}
+    >
+      <div className="w-20 h-20 rounded-full bg-white/15 border-2 border-white/30 backdrop-blur-xs text-white text-2xl font-black flex items-center justify-center shadow-lg tracking-wide">
+        {initials}
+      </div>
+    </div>
+  );
+}
+
+function RoomThumbnail({ src, title, size }: { src?: string; title?: string; size: 'sm' | 'md' }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasValidSrc = Boolean(src && failedSrc !== src);
+  const sizeClass = size === 'sm' ? 'w-10 h-10 rounded-[8px]' : 'w-12 h-12 rounded-lg';
+
+  if (hasValidSrc) {
+    return (
+      <img
+        src={src}
+        alt={title || 'Phòng trọ'}
+        onError={() => setFailedSrc(src || null)}
+        className={`${sizeClass} object-cover shrink-0 border border-blue-100`}
+      />
+    );
+  }
+
+  return (
+    <div className={`${sizeClass} bg-blue-600 text-white flex items-center justify-center shrink-0`}>
+      <Home className={size === 'sm' ? 'w-4 h-4' : 'w-5 h-5'} />
+    </div>
+  );
+}
+
+function LikedRoommatesList({
+  items,
+  onChat,
+  onRemove
+}: {
+  items: RoommateProfile[];
+  onChat: (profile: RoommateProfile) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <div className="flex-1 overflow-y-auto flex flex-col p-5 space-y-4 bg-white">
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center h-full text-[#64748B] space-y-3 py-10">
+          <Heart size={32} className="text-[#CBD5E1]" />
+          <p className="text-body font-bold text-[#0F172A]">Chưa có ai trong danh sách</p>
+          <p className="text-caption text-[#64748B] text-center max-w-[24ch] inline-flex items-center justify-center gap-1">
+            <span>Bấm thích</span>
+            <Heart className="w-3.5 h-3.5 fill-red-500 text-red-500 inline-block" />
+            <span>để lưu hồ sơ người ở ghép</span>
+          </p>
+        </div>
+      ) : (
+        items.map(r => (
+          <div key={r.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <RoommateAvatar src={r.image} name={r.name} variant="small" />
+            <div className="flex-1 text-left overflow-hidden">
+              <h4 className="text-body font-bold text-[#0F172A] truncate">{r.name}</h4>
+              <p className={`text-caption font-bold ${r.matchScore != null ? 'text-emerald-700' : 'text-slate-500'}`}>
+                {r.matchScore != null ? `${r.matchScore}% Độ tương thích` : 'Chưa đủ dữ liệu'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <button 
+                onClick={() => onChat(r)} 
+                className="w-9 h-9 flex items-center justify-center bg-[#00153D] text-white rounded-[10px] hover:bg-[#073372] transition-colors touch-target"
+                title="Nhắn tin"
+              >
+                <MessageCircle size={16} />
+              </button>
+              <button 
+                onClick={() => onRemove(r.id)} 
+                className="w-9 h-9 flex items-center justify-center bg-white text-[#C62828] border border-[#FECACA] rounded-[10px] hover:bg-[#FEF2F2] transition-colors touch-target"
+                title="Bỏ thích"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
 export default function RoommateMatcher() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTab = searchParams.get('tab') === 'my-posts' ? 'my-posts' : 'explore';
@@ -26,7 +170,7 @@ export default function RoommateMatcher() {
   const [loadingMyPosts, setLoadingMyPosts] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  const { likedRoommates, addLikedRoommate, removeLikedRoommate } = useStore();
+  const { likedRoommates, addLikedRoommate, removeLikedRoommate, syncLikedRoommates } = useStore();
   const navigate = useNavigate();
 
   const activeLikedRoommates = (likedRoommates || []).filter(r => r && r.customerId);
@@ -70,7 +214,7 @@ export default function RoommateMatcher() {
         name: r.customerName || 'Người ở ghép',
         age: r.age || (r.customerDateOfBirth ? Math.floor((Date.now() - new Date(r.customerDateOfBirth).getTime()) / (365.25 * 24 * 3600 * 1000)) : undefined),
         major: r.title || 'Sinh viên',
-        image: r.customerAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+        image: r.customerAvatar || '',
         matchScore: r.matchScore != null ? Math.round(r.matchScore) : null,
         budget: `${Number(r.budget || 3000000).toLocaleString('vi-VN')}đ`,
         bio: r.description || 'Tìm bạn cùng phòng giữ vệ sinh tốt và thân thiện.',
@@ -87,13 +231,17 @@ export default function RoommateMatcher() {
       .then(res => {
         if (!isMounted) return;
         if (Array.isArray(res) && res.length > 0) {
-          setRoommates(mapPostsToProfiles(res));
+          const mapped = mapPostsToProfiles(res);
+          setRoommates(mapped);
+          syncLikedRoommates(mapped);
           setLoading(false);
         } else {
           return roommatesApi.getPosts().then(publicPosts => {
             if (!isMounted) return;
             if (Array.isArray(publicPosts) && publicPosts.length > 0) {
-              setRoommates(mapPostsToProfiles(publicPosts));
+              const mapped = mapPostsToProfiles(publicPosts);
+              setRoommates(mapped);
+              syncLikedRoommates(mapped);
             } else {
               setRoommates([]);
             }
@@ -104,7 +252,9 @@ export default function RoommateMatcher() {
         return roommatesApi.getPosts().then(publicPosts => {
           if (!isMounted) return;
           if (Array.isArray(publicPosts) && publicPosts.length > 0) {
-            setRoommates(mapPostsToProfiles(publicPosts));
+            const mapped = mapPostsToProfiles(publicPosts);
+            setRoommates(mapped);
+            syncLikedRoommates(mapped);
           } else {
             setRoommates([]);
           }
@@ -117,7 +267,7 @@ export default function RoommateMatcher() {
       });
 
     return () => { isMounted = false; };
-  }, []);
+  }, [syncLikedRoommates]);
 
   const handleToggleActive = async (post: RoommatePostResponse) => {
     try {
@@ -184,50 +334,6 @@ export default function RoommateMatcher() {
   };
 
   const profile = filteredRoommates[currentIndex];
-
-  const LikedList = () => (
-    <div className="flex-1 overflow-y-auto flex flex-col p-5 space-y-4 bg-white">
-      {activeLikedRoommates.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-full text-[#64748B] space-y-3 py-10">
-          <Heart size={32} className="text-[#CBD5E1]" />
-          <p className="text-body font-bold text-[#0F172A]">Chưa có ai trong danh sách</p>
-          <p className="text-caption text-[#64748B] text-center max-w-[24ch] inline-flex items-center justify-center gap-1">
-            <span>Bấm thích</span>
-            <Heart className="w-3.5 h-3.5 fill-red-500 text-red-500 inline-block" />
-            <span>để lưu hồ sơ người ở ghép</span>
-          </p>
-        </div>
-      ) : (
-        activeLikedRoommates.map(r => (
-          <div key={r.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <img src={r.image} className="w-12 h-12 rounded-full object-cover border border-slate-200 shrink-0" alt={r.name} />
-            <div className="flex-1 text-left overflow-hidden">
-              <h4 className="text-body font-bold text-[#0F172A] truncate">{r.name}</h4>
-              <p className="text-caption font-bold text-emerald-700">
-                {r.matchScore != null ? `${r.matchScore}% Độ tương thích` : 'Chưa đủ dữ liệu'}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              <button 
-                onClick={() => navigateToChat(r)} 
-                className="w-9 h-9 flex items-center justify-center bg-[#00153D] text-white rounded-[10px] hover:bg-[#073372] transition-colors touch-target"
-                title="Nhắn tin"
-              >
-                <MessageCircle size={16} />
-              </button>
-              <button 
-                onClick={() => removeLikedRoommate(r.id)} 
-                className="w-9 h-9 flex items-center justify-center bg-white text-[#C62828] border border-[#FECACA] rounded-[10px] hover:bg-[#FEF2F2] transition-colors touch-target"
-                title="Bỏ thích"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
 
   return (
     <div className="flex-1 flex flex-col gap-4 max-w-6xl mx-auto w-full lg:h-[calc(100vh-135px)] overflow-hidden">
@@ -464,13 +570,7 @@ export default function RoommateMatcher() {
                     {post.roomId && (
                       <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 overflow-hidden">
-                          {post.roomImageUrl ? (
-                            <img src={post.roomImageUrl} alt={post.roomTitle || ''} className="w-12 h-12 rounded-lg object-cover shrink-0 border border-blue-100" />
-                          ) : (
-                            <div className="w-12 h-12 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-                              <Home className="w-5 h-5" />
-                            </div>
-                          )}
+                          <RoomThumbnail src={post.roomImageUrl} title={post.roomTitle} size="md" />
                           <div className="overflow-hidden">
                             <span className="text-[10px] font-semibold text-blue-700">Phòng trọ gắn kèm tin đăng</span>
                             <h4 className="text-caption font-bold text-slate-900 truncate">{post.roomTitle || 'Phòng trọ'}</h4>
@@ -508,7 +608,7 @@ export default function RoommateMatcher() {
               </h2>
               <p className="text-caption text-[#64748B] mt-0.5">Hồ sơ người ở ghép bạn đã lưu.</p>
             </div>
-            <LikedList />
+            <LikedRoommatesList items={activeLikedRoommates} onChat={navigateToChat} onRemove={removeLikedRoommate} />
           </div>
 
           {/* Main Area */}
@@ -576,8 +676,10 @@ export default function RoommateMatcher() {
                 <div className="bg-white rounded-[18px] shadow-clay-primary w-full max-w-md overflow-hidden flex flex-col my-auto border border-[#E2E8F0]/60">
                   
                   <div className="h-44 sm:h-52 bg-[#EEF2F6] w-full relative shrink-0">
-                    <img src={profile.image} alt={profile.name} className="w-full h-full object-cover" />
-                    <div className="absolute top-3 right-3 bg-white/95 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-md text-xs font-semibold shadow-sm">
+                    <RoommateAvatar src={profile.image} name={profile.name} variant="card" />
+                    <div className={`absolute top-3 right-3 bg-white/95 border px-2.5 py-0.5 rounded-md text-xs font-semibold shadow-sm ${
+                      profile.matchScore != null ? 'text-emerald-700 border-emerald-200' : 'text-slate-700 border-slate-200'
+                    }`}>
                       {profile.matchScore != null ? `${profile.matchScore}% Độ tương thích` : 'Chưa đủ dữ liệu'}
                     </div>
                   </div>
@@ -601,18 +703,14 @@ export default function RoommateMatcher() {
                     {profile.roomId && (
                       <div className="p-2.5 bg-blue-50/70 border border-blue-200 rounded-[12px] flex items-center justify-between gap-3 shadow-xs">
                         <div className="flex items-center gap-2 overflow-hidden">
-                          {profile.roomImageUrl ? (
-                            <img src={profile.roomImageUrl} alt={profile.roomTitle} className="w-10 h-10 rounded-[8px] object-cover shrink-0 border border-blue-100" />
-                          ) : (
-                            <div className="w-10 h-10 rounded-[8px] bg-blue-600 text-white flex items-center justify-center shrink-0">
-                              <Home className="w-4 h-4" />
-                            </div>
-                          )}
+                          <RoomThumbnail src={profile.roomImageUrl} title={profile.roomTitle} size="sm" />
                           <div className="overflow-hidden">
                             <span className="text-[10px] font-medium text-slate-500">Căn phòng tương ứng</span>
                             <h4 className="text-caption font-bold text-slate-900 truncate">{profile.roomTitle || 'Phòng trọ'}</h4>
                             <div className="flex items-center gap-1.5 text-[10px]">
-                              <span className="font-bold text-blue-700">Giá thuê: 3.500.000đ/tháng</span>
+                              <span className="font-bold text-blue-700">
+                                {profile.roomPrice ? `Giá thuê: ${Number(profile.roomPrice).toLocaleString('vi-VN')}đ/tháng` : 'Xem chi tiết phòng'}
+                              </span>
                               <span>·</span>
                               <span className="text-slate-500 truncate">{profile.roomAddress}</span>
                             </div>
@@ -630,11 +728,26 @@ export default function RoommateMatcher() {
                     )}
 
                     <div className="bg-slate-50 border border-slate-200/80 p-2.5 rounded-xl space-y-1">
-                      <span className="text-[11px] font-bold text-slate-900 block">Lý do tương thích:</span>
-                      <div className="flex items-center gap-1.5 text-caption font-semibold text-emerald-700">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>Cùng thói quen sinh hoạt và ngân sách</span>
-                      </div>
+                      {profile.matchScore != null ? (
+                        <>
+                          <span className="text-[11px] font-bold text-slate-900 block">Lý do tương thích:</span>
+                          <div className="flex items-center gap-1.5 text-caption font-semibold text-emerald-700">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <span>{profile.roomId ? 'Cùng thói quen sinh hoạt và có phòng sẵn' : 'Cùng thói quen sinh hoạt và ngân sách'}</span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[11px] font-bold text-slate-900 block">Chưa thể tính % độ tương thích:</span>
+                          <Link
+                            to="/tenant/profile"
+                            className="flex items-center gap-1.5 text-caption font-semibold text-[#00153D] hover:underline"
+                          >
+                            <Sparkles className="w-4 h-4 text-[#F2A900] shrink-0" />
+                            <span>Cập nhật Phong cách sống trong Hồ sơ cá nhân để ghép nối chính xác</span>
+                          </Link>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex justify-center gap-5 pt-1">
@@ -680,7 +793,7 @@ export default function RoommateMatcher() {
                   <X size={20} />
                 </button>
               </div>
-              <LikedList />
+              <LikedRoommatesList items={activeLikedRoommates} onChat={navigateToChat} onRemove={removeLikedRoommate} />
             </div>
           </div>
         ),

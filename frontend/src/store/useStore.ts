@@ -88,6 +88,7 @@ interface AppState {
   updateUser: (updates: Partial<User>) => void;
   addLikedRoommate: (profile: RoommateProfile) => void;
   removeLikedRoommate: (id: string) => void;
+  syncLikedRoommates: (profiles: RoommateProfile[]) => void;
   clearLikedRoommates: () => void;
   uploadImageToCloudinary: (file: File) => Promise<string | null>;
 }
@@ -347,6 +348,23 @@ export const useStore = create<AppState>()(
       removeLikedRoommate: (id) => set((state) => ({
         likedRoommates: state.likedRoommates.filter(r => r.id !== id && r.customerId !== id)
       })),
+
+      syncLikedRoommates: (profiles) => set((state) => {
+        if (!state.likedRoommates.length || !profiles.length) return state;
+        const byId = new Map(profiles.map(p => [p.id, p]));
+        const byCustomer = new Map(profiles.filter(p => p.customerId).map(p => [p.customerId as string, p]));
+        let changed = false;
+        const updated = state.likedRoommates.map(saved => {
+          const fresh = byId.get(saved.id) || (saved.customerId ? byCustomer.get(saved.customerId) : undefined);
+          if (!fresh) return saved;
+          if (saved.matchScore !== fresh.matchScore || saved.image !== fresh.image || saved.roomPrice !== fresh.roomPrice) {
+            changed = true;
+            return { ...saved, matchScore: fresh.matchScore, image: fresh.image, roomPrice: fresh.roomPrice, roomImageUrl: fresh.roomImageUrl };
+          }
+          return saved;
+        });
+        return changed ? { likedRoommates: updated } : state;
+      }),
 
       clearLikedRoommates: () => set({ likedRoommates: [] }),
 

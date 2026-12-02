@@ -3436,4 +3436,70 @@ public class BackendLogicTests
         Assert.Equal(20, scoreRes.Data!.IdentityPoints);
         Assert.Equal(20, scoreRes.Data!.PropertyPoints);
     }
+
+    [Fact]
+    public async Task UpdateCustomerProfile_InvalidatesRoommateRecommendationCache_Immediately()
+    {
+        var options = new DbContextOptionsBuilder<DormiDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        using var db = new DormiDbContext(options);
+        var memCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+
+        var currentUser = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "student-cache@dormi.vn",
+            FullName = "Nguyễn Minh Thịnh",
+            Role = UserRole.Customer,
+            Lifestyle = null
+        };
+        var candidate = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "candidate@dormi.vn",
+            FullName = "Phạm Nguyễn Minh Phong",
+            Role = UserRole.Customer,
+            Lifestyle = "Không hút thuốc, Yên tĩnh"
+        };
+        var post = new RoommatePost
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = candidate.Id,
+            Title = "Tìm bạn ở ghép Phú Nhuận",
+            Description = "Sạch sẽ, không hút thuốc",
+            Budget = 2400000,
+            Location = "Phú Nhuận",
+            MoveInDate = DateTime.UtcNow.AddDays(5),
+            GenderPreference = "Male",
+            LifestyleTraits = "Không hút thuốc, Yêu thú cưng, Yên tĩnh",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Users.AddRange(currentUser, candidate);
+        db.RoommatePosts.Add(post);
+        await db.SaveChangesAsync();
+
+        var roommateService = new RoommateService(db, memCache);
+        var profileService = new ProfileService(db, memCache);
+
+        // 1. Before setting Lifestyle -> MatchScore is null and cached in roommate_recs:{userId}
+        var initialRecs = await roommateService.GetRecommendationsAsync(currentUser.Id);
+        Assert.True(initialRecs.Success);
+        Assert.Single(initialRecs.Data!);
+        Assert.Null(initialRecs.Data![0].MatchScore);
+
+        // 2. Updating profile invalidates cache immediately so next call computes Jaccard MatchScore
+        var updateRes = await profileService.UpdateCustomerProfileAsync(currentUser.Id, new CustomerProfileDto
+        {
+            Lifestyle = "Không hút thuốc, Yên tĩnh"
+        });
+        Assert.True(updateRes.Success);
+
+        var updatedRecs = await roommateService.GetRecommendationsAsync(currentUser.Id);
+        Assert.True(updatedRecs.Success);
+        Assert.Single(updatedRecs.Data!);
+        Assert.NotNull(updatedRecs.Data![0].MatchScore);
+        Assert.True(updatedRecs.Data![0].MatchScore >= 60.0);
+    }
 }
