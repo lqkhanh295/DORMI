@@ -45,10 +45,10 @@ export default function LeadAnalytics() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = async (refresh = true) => {
     try {
       setLoading(true);
-      const res = await landlordApi.getLeadAnalytics();
+      const res = await landlordApi.getLeadAnalytics(refresh);
       if (res) setAnalytics(res);
     } catch (err) {
       console.warn('Failed to load lead analytics:', err);
@@ -58,7 +58,7 @@ export default function LeadAnalytics() {
   };
 
   useEffect(() => {
-    fetchAnalytics();
+    fetchAnalytics(true);
   }, []);
 
   const totalViews = analytics?.totalViews ?? 0;
@@ -130,7 +130,7 @@ export default function LeadAnalytics() {
         </div>
 
         <button
-          onClick={fetchAnalytics}
+          onClick={() => fetchAnalytics(true)}
           disabled={loading}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#00153D] rounded-xl text-xs font-semibold shadow-sm transition-colors self-start sm:self-auto"
         >
@@ -146,7 +146,7 @@ export default function LeadAnalytics() {
         </div>
       ) : (
         <>
-          {/* Free plan alert if analytics is gated */}
+          {/* Free plan alert */}
           {analytics?.isGated && (
             <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
               <div className="flex items-start gap-3">
@@ -158,7 +158,7 @@ export default function LeadAnalytics() {
                     Bạn đang sử dụng Gói Miễn Phí (Free)
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5 max-w-xl">
-                    Nâng cấp lên <span className="font-bold text-blue-700">Gói Chuyên Nghiệp (Pro)</span> để mở khóa toàn bộ biểu đồ phễu chuyển đổi 6 bước CRM, tỷ lệ chốt cọc và phân tích xu hướng theo ngày.
+                    Gói Miễn Phí giới hạn tối đa 2 phòng đăng. Nâng cấp lên <span className="font-bold text-blue-700">Gói Chuyên Nghiệp (Pro)</span> để đăng tới 15 phòng và ưu tiên hiển thị tìm kiếm.
                   </p>
                 </div>
               </div>

@@ -741,12 +741,12 @@ export interface TenantDiscoveryCandidate {
 
 // 11. LANDLORD DASHBOARD API
 export const landlordApi = {
-  getAnalytics: async () => {
-    return request<any>('/landlord/analytics');
+  getAnalytics: async (refresh = false) => {
+    return request<any>(`/landlord/analytics${refresh ? '?refresh=true' : ''}`);
   },
 
-  getLeadAnalytics: async () => {
-    return request<any>('/landlord/lead-analytics');
+  getLeadAnalytics: async (refresh = false) => {
+    return request<any>(`/landlord/lead-analytics${refresh ? '?refresh=true' : ''}`);
   },
 
   getBilling: async () => {

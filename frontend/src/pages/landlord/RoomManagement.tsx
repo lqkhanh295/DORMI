@@ -51,20 +51,35 @@ export default function RoomManagement() {
     maxRoomLimit: 2
   });
   const [roomLeaseMap, setRoomLeaseMap] = useState<Record<string, { status: string; id: string }>>({});
+  const [roomStatsMap, setRoomStatsMap] = useState<Record<string, { views: number; saves: number }>>({});
 
   const loadRooms = async () => {
     try {
       setLoading(true);
-      const [roomsRes, analyticsRes, leasesRes] = await Promise.allSettled([
+      const [roomsRes, analyticsRes, leasesRes, leadAnalyticsRes] = await Promise.allSettled([
         roomsApi.getRooms({ page: 1, pageSize: 50, landlordOnly: true }),
-        landlordApi.getAnalytics(),
-        leasesApi.getMyLeases()
+        landlordApi.getAnalytics(true),
+        leasesApi.getMyLeases(),
+        landlordApi.getLeadAnalytics(true)
       ]);
 
       let loadedRooms: RoomResponse[] = [];
       if (roomsRes.status === 'fulfilled' && roomsRes.value?.data) {
         loadedRooms = roomsRes.value.data;
         setMyRooms(loadedRooms);
+      }
+
+      if (leadAnalyticsRes.status === 'fulfilled' && Array.isArray(leadAnalyticsRes.value?.topRooms)) {
+        const statsMap: Record<string, { views: number; saves: number }> = {};
+        leadAnalyticsRes.value.topRooms.forEach((r: any) => {
+          if (r.roomId) {
+            statsMap[r.roomId] = {
+              views: Number(r.views ?? 0),
+              saves: Number(r.saves ?? 0)
+            };
+          }
+        });
+        setRoomStatsMap(statsMap);
       }
 
       if (leasesRes.status === 'fulfilled' && Array.isArray(leasesRes.value)) {
@@ -570,11 +585,11 @@ export default function RoomManagement() {
                   <div className="flex items-center gap-4 text-xs font-semibold text-slate-500 pt-2 border-t border-slate-100 mt-2">
                     <span className="flex items-center gap-1 text-slate-600">
                       <Eye className="w-3.5 h-3.5 text-blue-600" />
-                      <span>{(room as any).viewCount || 128} lượt xem</span>
+                      <span>{(roomStatsMap[room.id]?.views ?? (room as any).viewCount ?? 0).toLocaleString('vi-VN')} lượt xem</span>
                     </span>
                     <span className="flex items-center gap-1 text-slate-600">
                       <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
-                      <span>{(room as any).favoriteCount || 14} lượt quan tâm</span>
+                      <span>{(roomStatsMap[room.id]?.saves ?? (room as any).favoriteCount ?? 0).toLocaleString('vi-VN')} lượt quan tâm</span>
                     </span>
                   </div>
                 </div>

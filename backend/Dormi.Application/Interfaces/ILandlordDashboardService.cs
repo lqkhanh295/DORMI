@@ -8,8 +8,8 @@ namespace Dormi.Application.Interfaces;
 
 public interface ILandlordDashboardService
 {
-    Task<ServiceResult<LandlordAnalyticsDto>> GetAnalyticsAsync(Guid landlordId);
-    Task<ServiceResult<RealLeadAnalyticsDto>> GetLeadAnalyticsAsync(Guid landlordId, Guid? roomId);
+    Task<ServiceResult<LandlordAnalyticsDto>> GetAnalyticsAsync(Guid landlordId, bool refresh = false);
+    Task<ServiceResult<RealLeadAnalyticsDto>> GetLeadAnalyticsAsync(Guid landlordId, Guid? roomId, bool refresh = false);
     Task<ServiceResult<List<PaymentTransactionDto>>> GetBillingHistoryAsync(Guid landlordId);
     Task<ServiceResult<object>> CheckoutSubscriptionAsync(Guid landlordId, CheckoutDto dto, string clientIp);
     Task<ServiceResult<object>> GetPaymentStatusAsync(Guid landlordId, string transactionRef);

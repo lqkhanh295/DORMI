@@ -52,15 +52,15 @@ public class LandlordDashboardService : ILandlordDashboardService
     private string GetVnpaySecret() => 
         _configuration["Vnpay:HashSecret"] ?? _configuration["VNPAY_HASH_SECRET"] ?? "DORMI_VNPAY_SECRET_KEY_EXEMPLAR_2026";
 
-    public async Task<ServiceResult<LandlordAnalyticsDto>> GetAnalyticsAsync(Guid landlordId)
+    public async Task<ServiceResult<LandlordAnalyticsDto>> GetAnalyticsAsync(Guid landlordId, bool refresh = false)
     {
         var cacheKey = $"landlord_analytics_v2:{landlordId}";
-        if (_memCache != null && _memCache.TryGetValue(cacheKey, out LandlordAnalyticsDto? memCached) && memCached != null)
+        if (!refresh && _memCache != null && _memCache.TryGetValue(cacheKey, out LandlordAnalyticsDto? memCached) && memCached != null)
         {
             return ServiceResult<LandlordAnalyticsDto>.Ok(memCached);
         }
 
-        if (_cache != null)
+        if (!refresh && _cache != null)
         {
             try
             {
@@ -178,18 +178,18 @@ public class LandlordDashboardService : ILandlordDashboardService
         return ServiceResult<LandlordAnalyticsDto>.Ok(analytics);
     }
 
-    public async Task<ServiceResult<RealLeadAnalyticsDto>> GetLeadAnalyticsAsync(Guid landlordId, Guid? roomId)
+    public async Task<ServiceResult<RealLeadAnalyticsDto>> GetLeadAnalyticsAsync(Guid landlordId, Guid? roomId, bool refresh = false)
     {
         var cacheKey = $"landlord_leads:{landlordId}:{(roomId.HasValue && roomId.Value != Guid.Empty ? roomId.Value.ToString() : "all")}";
 
         // 1. Check L1 MemoryCache first (instant < 1ms)
-        if (_memCache != null && _memCache.TryGetValue(cacheKey, out RealLeadAnalyticsDto? memCached) && memCached != null)
+        if (!refresh && _memCache != null && _memCache.TryGetValue(cacheKey, out RealLeadAnalyticsDto? memCached) && memCached != null)
         {
             return ServiceResult<RealLeadAnalyticsDto>.Ok(memCached);
         }
 
         // 2. Check L2 DistributedCache
-        if (_cache != null)
+        if (!refresh && _cache != null)
         {
             try
             {

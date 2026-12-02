@@ -28,7 +28,7 @@ export default function LandlordDashboard() {
 
   useEffect(() => {
     let isMounted = true;
-    landlordApi.getAnalytics()
+    landlordApi.getAnalytics(true)
       .then(res => {
         if (!isMounted) return;
         if (res) {
@@ -173,7 +173,7 @@ export default function LandlordDashboard() {
               {analytics.estimatedRevenue.toLocaleString('vi-VN')}₫
             </p>
             <p className="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" /> Tỷ lệ lấp đầy: {analytics.occupancyRate}% {analytics.activeListings > 0 ? `(Còn ${analytics.activeListings} phòng trống)` : '(Đã kín phòng)'}
+              <TrendingUp className="w-3.5 h-3.5" /> Tỷ lệ lấp đầy: {analytics.occupancyRate}% {analytics.totalListings === 0 ? '(Chưa có phòng)' : analytics.activeListings > 0 ? `(Còn ${analytics.activeListings} phòng trống)` : '(Đã kín phòng)'}
             </p>
           </div>
           <p className="text-[10px] text-slate-300 pt-3 border-t border-white/10 mt-3">
@@ -193,7 +193,9 @@ export default function LandlordDashboard() {
                 <p className="text-3xl font-black text-[#00153D] leading-none">{analytics.rentedListings}</p>
               )}
               <span className="text-sm font-medium text-slate-500">/ {analytics.totalListings} tổng</span>
-              {analytics.activeListings > 0 ? (
+              {analytics.totalListings === 0 ? (
+                <span className="text-caption font-medium text-slate-400">(Chưa có tin)</span>
+              ) : analytics.activeListings > 0 ? (
                 <span className="text-caption font-semibold text-emerald-600">({analytics.activeListings} trống)</span>
               ) : (
                 <span className="text-caption font-semibold text-blue-600">(Kín 100%)</span>
@@ -264,7 +266,7 @@ export default function LandlordDashboard() {
               <span className="text-[#0F172A] font-bold">{analytics.totalViews} lượt</span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div className="bg-[#00153D] h-full rounded-full transition-[width] duration-500 ease-out" style={{width: '100%'}}></div>
+              <div className="bg-[#00153D] h-full rounded-full transition-[width] duration-500 ease-out" style={{width: analytics.totalViews > 0 ? '100%' : '0%'}}></div>
             </div>
           </div>
           
@@ -274,7 +276,7 @@ export default function LandlordDashboard() {
               <span className="text-[#0F172A] font-bold">{analytics.totalAppointments} cuộc hẹn</span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div className="bg-emerald-600 h-full rounded-full transition-[width] duration-500 ease-out" style={{width: `${Math.min(100, analytics.conversionRate * 5)}%`}}></div>
+              <div className="bg-emerald-600 h-full rounded-full transition-[width] duration-500 ease-out" style={{width: `${Math.min(100, analytics.conversionRate)}%`}}></div>
             </div>
           </div>
         </div>

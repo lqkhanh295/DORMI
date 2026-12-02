@@ -21,22 +21,22 @@ public class LandlordDashboardController : BaseApiController
     }
 
     [HttpGet("analytics")]
-    public async Task<IActionResult> GetAnalytics()
+    public async Task<IActionResult> GetAnalytics([FromQuery] bool refresh = false)
     {
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var result = await _dashboardService.GetAnalyticsAsync(userId.Value);
+        var result = await _dashboardService.GetAnalyticsAsync(userId.Value, refresh);
         return HandleResult(result);
     }
 
     [HttpGet("lead-analytics")]
-    public async Task<IActionResult> GetLeadAnalytics([FromQuery] Guid? roomId)
+    public async Task<IActionResult> GetLeadAnalytics([FromQuery] Guid? roomId, [FromQuery] bool refresh = false)
     {
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var result = await _dashboardService.GetLeadAnalyticsAsync(userId.Value, roomId);
+        var result = await _dashboardService.GetLeadAnalyticsAsync(userId.Value, roomId, refresh);
         return HandleResult(result);
     }
 
