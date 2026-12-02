@@ -203,7 +203,9 @@ public class RoomService : IRoomService
         }
         else if (isLandlord && currentUserId.HasValue && currentUserId.Value != Guid.Empty && string.IsNullOrWhiteSpace(filter.Query))
         {
-            l1Key = $"landlord_rooms_l1:{currentUserId.Value}:{filter.Status}:{filter.SortBy}:{filter.Page}:{filter.PageSize}";
+            var version = "1";
+            try { version = await _cache.GetStringAsync("rooms_cache_version") ?? "1"; } catch { }
+            l1Key = $"landlord_rooms_l1:{version}:{currentUserId.Value}:{filter.Status}:{filter.SortBy}:{filter.Page}:{filter.PageSize}";
             if (_memoryCache.TryGetValue(l1Key, out object? l1Cached) && l1Cached != null)
             {
                 return ServiceResult<object>.Ok(l1Cached);
@@ -211,7 +213,7 @@ public class RoomService : IRoomService
 
             try
             {
-                cacheKey = $"landlord_rooms:{currentUserId.Value}:{filter.Status}:{filter.SortBy}:{filter.Page}:{filter.PageSize}";
+                cacheKey = $"landlord_rooms:{version}:{currentUserId.Value}:{filter.Status}:{filter.SortBy}:{filter.Page}:{filter.PageSize}";
                 var cached = await _cache.GetStringAsync(cacheKey);
                 if (!string.IsNullOrEmpty(cached))
                 {

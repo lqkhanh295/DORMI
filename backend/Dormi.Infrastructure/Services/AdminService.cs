@@ -98,6 +98,7 @@ public class AdminService : IAdminService
     {
         var verifications = await _db.VerificationRequests
             .Include(v => v.User)
+            .Include(v => v.Room)
             .Where(v => v.Status == "Pending")
             .OrderByDescending(v => v.SubmittedAt)
             .Select(v => new
@@ -106,6 +107,9 @@ public class AdminService : IAdminService
                 RequestId = v.Id,
                 UserId = v.UserId,
                 LandlordId = v.UserId,
+                RoomId = v.RoomId,
+                RoomTitle = v.Room != null ? v.Room.Title : null,
+                PropertyAddress = v.PropertyAddress,
                 FullName = v.User.FullName,
                 Email = v.User.Email,
                 PhoneNumber = v.User.PhoneNumber,
@@ -144,7 +148,10 @@ public class AdminService : IAdminService
             return ServiceResult<object>.NotFound("Không tìm thấy thông tin yêu cầu xác minh hoặc chủ trọ.");
         }
 
-        if (landlord != null)
+        bool isPropertyRequest = request != null && VerificationDocumentTypes.IsPropertyDocument(request.DocumentType);
+
+        // Only identity verification (CCCD/Passport/BusinessLicense) controls User.IsVerified.
+        if (!isPropertyRequest && landlord != null)
         {
             landlord.IsVerified = dto.Approved;
         }
@@ -155,7 +162,7 @@ public class AdminService : IAdminService
             request.RejectReason = dto.Approved ? null : (dto.RejectReason ?? "Giấy tờ chưa hợp lệ hoặc mờ");
             request.ReviewedAt = DateTime.UtcNow;
 
-            if (dto.Approved && request.DocumentType == "PropertyCertificate" && request.RoomId.HasValue)
+            if (dto.Approved && isPropertyRequest && request.RoomId.HasValue)
             {
                 var room = await _db.Rooms.FindAsync(request.RoomId.Value);
                 if (room != null)
@@ -167,15 +174,16 @@ public class AdminService : IAdminService
         }
 
         var landlordId = landlord?.Id ?? request!.UserId;
+        var docLabel = isPropertyRequest ? "chủ quyền bất động sản" : "danh tính";
 
         _db.Notifications.Add(new Notification
         {
             Id = Guid.NewGuid(),
             UserId = landlordId,
-            Title = dto.Approved ? "Xác minh hồ sơ thành công" : "Yêu cầu xác minh bị từ chối",
+            Title = dto.Approved ? $"Xác minh {docLabel} thành công" : $"Yêu cầu xác minh {docLabel} bị từ chối",
             Message = dto.Approved
                 ? $"Hồ sơ xác minh ({request?.DocumentType ?? "CCCD"}) của bạn đã được phê duyệt thành công."
-                : $"Hồ sơ xác minh bị từ chối với lý do: {dto.RejectReason ?? "Thông tin không khớp hoặc ảnh không rõ"}. Vui lòng cập nhật lại.",
+                : $"Hồ sơ xác minh ({request?.DocumentType ?? "CCCD"}) bị từ chối với lý do: {dto.RejectReason ?? "Thông tin không khớp hoặc ảnh không rõ"}. Vui lòng cập nhật lại.",
             Type = "Verification",
             LinkUrl = "/landlord/verify",
             CreatedAt = DateTime.UtcNow
@@ -193,7 +201,24 @@ public class AdminService : IAdminService
 
         await _db.SaveChangesAsync();
 
-        return ServiceResult<object>.Ok(new { message = dto.Approved ? "Đã duyệt xác minh chủ trọ thành công." : "Đã từ chối xác minh chủ trọ." });
+        if (dto.Approved && isPropertyRequest && request?.RoomId.HasValue == true)
+        {
+            _memoryCache?.Remove($"trust_score:{request.RoomId.Value}");
+            _memoryCache?.Remove($"room:detail:{request.RoomId.Value}");
+            _memoryCache?.Remove($"room_detail:{request.RoomId.Value}");
+            if (_cache != null)
+            {
+                try
+                {
+                    await _cache.SetStringAsync("rooms_cache_version", Guid.NewGuid().ToString("N"));
+                    await _cache.RemoveAsync($"room:detail:{request.RoomId.Value}");
+                    await _cache.RemoveAsync($"room_detail:{request.RoomId.Value}");
+                }
+                catch { }
+            }
+        }
+
+        return ServiceResult<object>.Ok(new { message = dto.Approved ? "Đã duyệt hồ sơ xác minh thành công." : "Đã từ chối hồ sơ xác minh." });
     }
 
     public async Task<ServiceResult<object>> GetRoomsForModerationAsync()

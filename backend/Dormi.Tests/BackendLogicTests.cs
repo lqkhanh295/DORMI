@@ -3294,4 +3294,146 @@ public class BackendLogicTests
         var count = await db.Users.CountAsync(u => u.Email == "google.student@dormi.vn");
         Assert.Equal(1, count);
     }
+
+    [Fact]
+    public async Task LandlordVerification_IdentityAndPropertyFlows_ShouldIsolateAndApproveAccurately()
+    {
+        var options = new DbContextOptionsBuilder<DormiDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        using var db = new DormiDbContext(options);
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSignalR();
+        services.AddMemoryCache();
+        services.AddDistributedMemoryCache();
+        var sp = services.BuildServiceProvider();
+
+        var hubContext = sp.GetRequiredService<IHubContext<ChatHub>>();
+        var distCache = sp.GetRequiredService<IDistributedCache>();
+        var memCache = sp.GetRequiredService<IMemoryCache>();
+
+        var landlord = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "kyc_landlord@dormi.vn",
+            FullName = "Chủ Trọ Kiểm Thử",
+            Role = UserRole.Landlord,
+            IsVerified = false
+        };
+        var room = new Room
+        {
+            Id = Guid.NewGuid(),
+            LandlordId = landlord.Id,
+            Title = "Phòng Xác Minh Chủ Quyền",
+            Description = "Phòng mới sạch đẹp",
+            Price = 3500000,
+            Area = 24,
+            Address = "12 Võ Văn Ngân, Thủ Đức",
+            RoomType = "Phòng trọ",
+            Status = RoomStatus.Available,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Users.Add(landlord);
+        db.Rooms.Add(room);
+        await db.SaveChangesAsync();
+
+        var profileService = new ProfileService(db);
+        var trustSafetyService = new TrustSafetyService(db, null, memCache);
+        var adminService = new AdminService(db, hubContext, null, distCache, memCache);
+
+        // 1. Initial status is NotSubmitted
+        var initialRes = await profileService.GetLandlordVerificationAsync(landlord.Id);
+        Assert.True(initialRes.Success);
+        var initialJson = System.Text.Json.JsonSerializer.SerializeToElement(initialRes.Data);
+        Assert.Equal("NotSubmitted", initialJson.GetProperty("status").GetString());
+        Assert.False(initialJson.GetProperty("isVerified").GetBoolean());
+
+        // 2. Invalid CCCD format is rejected, valid 12-digit CCCD creates Pending identity request
+        var invalidCccd = await profileService.SubmitLandlordVerificationAsync(landlord.Id, new SubmitVerificationDto
+        {
+            DocumentType = "CCCD",
+            DocumentNumber = "12345",
+            FrontImageUrl = "https://cdn.example.com/front.jpg",
+            BackImageUrl = "https://cdn.example.com/back.jpg"
+        });
+        Assert.False(invalidCccd.Success);
+        Assert.Equal(400, invalidCccd.StatusCode);
+
+        var submitIdRes = await profileService.SubmitLandlordVerificationAsync(landlord.Id, new SubmitVerificationDto
+        {
+            DocumentType = "CCCD",
+            DocumentNumber = "079090001234",
+            FrontImageUrl = "https://cdn.example.com/front.jpg",
+            BackImageUrl = "https://cdn.example.com/back.jpg"
+        });
+        Assert.True(submitIdRes.Success);
+
+        // 3. Admin approves CCCD -> User.IsVerified = true
+        var pendingQueue1 = await adminService.GetPendingVerificationsAsync();
+        var q1Arr = System.Text.Json.JsonSerializer.SerializeToElement(pendingQueue1.Data);
+        Assert.Equal(1, q1Arr.GetArrayLength());
+        var idReqId = q1Arr[0].GetProperty("Id").GetGuid();
+
+        var approveIdRes = await adminService.UpdateVerificationStatusAsync(idReqId, new ReviewVerificationDto { Approved = true });
+        Assert.True(approveIdRes.Success);
+        Assert.True((await db.Users.FindAsync(landlord.Id))!.IsVerified);
+
+        // 4. Submit Property Verification (SalesContract) -> Identity status stays Approved and queue exposes PropertyAddress + RoomTitle
+        var propRes = await trustSafetyService.SubmitPropertyVerificationAsync(landlord.Id, new SubmitPropertyVerificationDto
+        {
+            RoomId = room.Id,
+            DocumentType = "SalesContract",
+            DocumentNumber = "HDMB-2026-01",
+            PropertyAddress = room.Address,
+            FrontImageUrl = "https://cdn.example.com/prop1.jpg",
+            BackImageUrl = "https://cdn.example.com/prop2.jpg"
+        });
+        Assert.True(propRes.Success);
+
+        var statusAfterProp = await profileService.GetLandlordVerificationAsync(landlord.Id);
+        var statusJson = System.Text.Json.JsonSerializer.SerializeToElement(statusAfterProp.Data);
+        Assert.Equal("Approved", statusJson.GetProperty("status").GetString());
+        Assert.Equal(1, statusJson.GetProperty("propertyRequests").GetArrayLength());
+
+        var pendingQueue2 = await adminService.GetPendingVerificationsAsync();
+        var q2Arr = System.Text.Json.JsonSerializer.SerializeToElement(pendingQueue2.Data);
+        Assert.Equal(1, q2Arr.GetArrayLength());
+        Assert.Equal(room.Address, q2Arr[0].GetProperty("PropertyAddress").GetString());
+        Assert.Equal(room.Title, q2Arr[0].GetProperty("RoomTitle").GetString());
+        var propReqId1 = q2Arr[0].GetProperty("Id").GetGuid();
+
+        // 5. Rejecting property request MUST NOT revoke landlord.IsVerified
+        var rejectPropRes = await adminService.UpdateVerificationStatusAsync(propReqId1, new ReviewVerificationDto
+        {
+            Approved = false,
+            RejectReason = "Ảnh mờ"
+        });
+        Assert.True(rejectPropRes.Success);
+        Assert.True((await db.Users.FindAsync(landlord.Id))!.IsVerified);
+        Assert.False((await db.Rooms.FindAsync(room.Id))!.IsPropertyVerified);
+
+        // 6. Resubmit and approve SalesContract -> room.IsPropertyVerified = true & TrustScore gets +20 identity + 20 property
+        await trustSafetyService.SubmitPropertyVerificationAsync(landlord.Id, new SubmitPropertyVerificationDto
+        {
+            RoomId = room.Id,
+            DocumentType = "SalesContract",
+            DocumentNumber = "HDMB-2026-02",
+            PropertyAddress = room.Address,
+            FrontImageUrl = "https://cdn.example.com/prop1b.jpg",
+            BackImageUrl = "https://cdn.example.com/prop2b.jpg"
+        });
+        var pendingQueue3 = await adminService.GetPendingVerificationsAsync();
+        var propReqId2 = System.Text.Json.JsonSerializer.SerializeToElement(pendingQueue3.Data)[0].GetProperty("Id").GetGuid();
+
+        var approvePropRes = await adminService.UpdateVerificationStatusAsync(propReqId2, new ReviewVerificationDto { Approved = true });
+        Assert.True(approvePropRes.Success);
+        Assert.True((await db.Rooms.FindAsync(room.Id))!.IsPropertyVerified);
+
+        var scoreRes = await trustSafetyService.CalculateTrustScoreAsync(room.Id);
+        Assert.True(scoreRes.Success);
+        Assert.Equal(20, scoreRes.Data!.IdentityPoints);
+        Assert.Equal(20, scoreRes.Data!.PropertyPoints);
+    }
 }

@@ -18,12 +18,15 @@ interface VerificationRequestItem {
   documentType: string;
   documentNumber?: string;
   propertyAddress?: string;
+  roomTitle?: string;
   roomId?: string;
   frontImageUrl: string;
   backImageUrl: string;
   status: string;
   submittedAt: string;
 }
+
+const PROPERTY_DOC_TYPES = new Set(['PropertyCertificate', 'SalesContract', 'PowerOfAttorney']);
 
 export default function VerificationModeration() {
   const [queue, setQueue] = useState<VerificationRequestItem[]>([]);
@@ -56,7 +59,9 @@ export default function VerificationModeration() {
           userId: item.userId || item.landlordId
         }));
         setQueue(mapped);
-        if (mapped.length > 0 && !selectedId) setSelectedId(mapped[0].id);
+        setSelectedId(prev =>
+          prev && mapped.some(item => item.id === prev) ? prev : (mapped[0]?.id ?? null)
+        );
       }
     } catch (err) {
       console.warn('Failed to load pending verifications:', err);
@@ -162,7 +167,9 @@ export default function VerificationModeration() {
                 <div>
                   <p className="font-bold text-slate-900 text-sm">{item.fullName}</p>
                   <p className="text-xs text-slate-500 mt-0.5">{item.email}</p>
-                  <p className="text-[11px] text-slate-400 mt-1">Loại: {item.documentType} ({item.documentNumber || 'N/A'})</p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {PROPERTY_DOC_TYPES.has(item.documentType) ? 'Chủ quyền BĐS' : 'Định danh'}: {item.documentType} ({item.documentNumber || 'N/A'})
+                  </p>
                 </div>
                 <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium px-2 py-0.5 rounded-md">
                   Chờ duyệt
@@ -228,10 +235,15 @@ export default function VerificationModeration() {
                       {selectedItem.documentType}: <span className="text-[#00153D] font-mono">{selectedItem.documentNumber || 'Chưa nhập'}</span>
                     </p>
                   </div>
-                  {selectedItem.propertyAddress && (
+                  {(selectedItem.roomTitle || selectedItem.propertyAddress) && (
                     <div className="col-span-2 pt-2 border-t border-slate-200">
                       <p className="text-xs text-[#64748B]">Bất động sản / Phòng đăng ký chứng thực</p>
-                      <p className="font-bold text-[#0F172A] text-sm">{selectedItem.propertyAddress}</p>
+                      {selectedItem.roomTitle && (
+                        <p className="font-bold text-[#00153D] text-sm">{selectedItem.roomTitle}</p>
+                      )}
+                      {selectedItem.propertyAddress && (
+                        <p className="font-semibold text-[#0F172A] text-sm">{selectedItem.propertyAddress}</p>
+                      )}
                     </div>
                   )}
                 </div>

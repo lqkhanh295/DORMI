@@ -10,7 +10,8 @@ import {
   Calendar, 
   BarChart3, 
   Zap,
-  Receipt
+  Receipt,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function LandlordLayout() {
@@ -25,6 +26,7 @@ export default function LandlordLayout() {
     { name: 'Hợp đồng thuê', path: '/landlord/leases', icon: FileCheck },
     { name: 'Lịch xem phòng', path: '/landlord/viewings', icon: Calendar },
     { name: 'Thống kê tin đăng', path: '/landlord/analytics', icon: BarChart3 },
+    { name: 'Xác minh KYC', path: '/landlord/verify', icon: ShieldCheck },
     { name: 'Gói dịch vụ', path: '/landlord/pricing', icon: Zap },
     { name: 'Lịch sử giao dịch', path: '/landlord/billing', icon: Receipt },
   ];

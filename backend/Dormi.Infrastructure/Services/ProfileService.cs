@@ -120,14 +120,28 @@ public class ProfileService : IProfileService
             return ServiceResult<object>.Fail("Vui lòng cung cấp đầy đủ Số CCCD/ĐKKD và hình ảnh 2 mặt của giấy tờ xác minh.", 400);
         }
 
+        if (VerificationDocumentTypes.IsPropertyDocument(dto.DocumentType))
+        {
+            return ServiceResult<object>.Fail("Giấy tờ chủ quyền bất động sản vui lòng nộp tại mục xác minh Chủ quyền (Sổ đỏ).", 400);
+        }
+
+        var docType = string.IsNullOrWhiteSpace(dto.DocumentType) ? "CCCD" : dto.DocumentType.Trim();
+        var docNumber = dto.DocumentNumber.Trim();
+        if (string.Equals(docType, "CCCD", StringComparison.OrdinalIgnoreCase) &&
+            (docNumber.Length != 12 || !docNumber.All(char.IsDigit)))
+        {
+            return ServiceResult<object>.Fail("Số CCCD phải gồm đúng 12 chữ số.", 400);
+        }
+
         var existingRequest = await _db.VerificationRequests
+            .Where(r => r.UserId == userId && !VerificationDocumentTypes.PropertyTypes.Contains(r.DocumentType))
             .OrderByDescending(r => r.SubmittedAt)
-            .FirstOrDefaultAsync(r => r.UserId == userId);
+            .FirstOrDefaultAsync();
 
         if (existingRequest != null && existingRequest.Status == "Pending")
         {
-            existingRequest.DocumentType = dto.DocumentType;
-            existingRequest.DocumentNumber = dto.DocumentNumber.Trim();
+            existingRequest.DocumentType = docType;
+            existingRequest.DocumentNumber = docNumber;
             existingRequest.FrontImageUrl = dto.FrontImageUrl.Trim();
             existingRequest.BackImageUrl = dto.BackImageUrl.Trim();
             existingRequest.SubmittedAt = DateTime.UtcNow;
@@ -140,8 +154,8 @@ public class ProfileService : IProfileService
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            DocumentType = dto.DocumentType,
-            DocumentNumber = dto.DocumentNumber.Trim(),
+            DocumentType = docType,
+            DocumentNumber = docNumber,
             FrontImageUrl = dto.FrontImageUrl.Trim(),
             BackImageUrl = dto.BackImageUrl.Trim(),
             Status = "Pending",
@@ -156,24 +170,43 @@ public class ProfileService : IProfileService
 
     public async Task<ServiceResult<object>> GetLandlordVerificationAsync(Guid userId)
     {
-        var request = await _db.VerificationRequests
+        var identityRequest = await _db.VerificationRequests
+            .Where(r => r.UserId == userId && !VerificationDocumentTypes.PropertyTypes.Contains(r.DocumentType))
             .OrderByDescending(r => r.SubmittedAt)
-            .FirstOrDefaultAsync(r => r.UserId == userId);
+            .FirstOrDefaultAsync();
+
+        var propertyRequests = await _db.VerificationRequests
+            .Where(r => r.UserId == userId && VerificationDocumentTypes.PropertyTypes.Contains(r.DocumentType))
+            .OrderByDescending(r => r.SubmittedAt)
+            .Select(r => new
+            {
+                id = r.Id,
+                roomId = r.RoomId,
+                documentType = r.DocumentType,
+                documentNumber = r.DocumentNumber,
+                propertyAddress = r.PropertyAddress,
+                status = r.Status,
+                rejectReason = r.RejectReason,
+                submittedAt = r.SubmittedAt,
+                reviewedAt = r.ReviewedAt
+            })
+            .ToListAsync();
 
         var user = await _db.Users.FindAsync(userId);
 
         return ServiceResult<object>.Ok(new
         {
             isVerified = user?.IsVerified ?? false,
-            hasSubmitted = request != null,
-            status = request?.Status ?? (user?.IsVerified == true ? "Approved" : "NotSubmitted"),
-            documentType = request?.DocumentType,
-            documentNumber = request?.DocumentNumber,
-            frontImageUrl = request?.FrontImageUrl,
-            backImageUrl = request?.BackImageUrl,
-            submittedAt = request?.SubmittedAt,
-            reviewedAt = request?.ReviewedAt,
-            rejectReason = request?.RejectReason
+            hasSubmitted = identityRequest != null,
+            status = identityRequest?.Status ?? (user?.IsVerified == true ? "Approved" : "NotSubmitted"),
+            documentType = identityRequest?.DocumentType,
+            documentNumber = identityRequest?.DocumentNumber,
+            frontImageUrl = identityRequest?.FrontImageUrl,
+            backImageUrl = identityRequest?.BackImageUrl,
+            submittedAt = identityRequest?.SubmittedAt,
+            reviewedAt = identityRequest?.ReviewedAt,
+            rejectReason = identityRequest?.RejectReason,
+            propertyRequests
         });
     }
 }

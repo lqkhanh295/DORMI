@@ -261,7 +261,7 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-3">
                 {verifications.slice(0, 4).map(v => {
-                  const vId = v.landlordId || v.id;
+                  const vId = v.id || v.requestId || v.landlordId;
                   return (
                     <div key={vId} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
@@ -269,7 +269,9 @@ export default function AdminDashboard() {
                           {(v.fullName || 'L').charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 truncate">{v.fullName}</p>
+                          <p className="text-sm font-semibold text-slate-900 truncate">
+                            {v.fullName} {v.documentType ? `(${v.documentType})` : ''}
+                          </p>
                           <p className="text-xs text-slate-500 truncate">{v.email}</p>
                           {v.phoneNumber && <p className="text-[11px] text-slate-400">SĐT: {v.phoneNumber}</p>}
                         </div>

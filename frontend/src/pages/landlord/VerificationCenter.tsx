@@ -25,6 +25,7 @@ export default function VerificationCenter() {
 
   // Property state
   const [myRooms, setMyRooms] = useState<RoomResponse[]>([]);
+  const [propertyRequests, setPropertyRequests] = useState<any[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [propDocType, setPropDocType] = useState('PropertyCertificate');
   const [propDocNumber, setPropDocNumber] = useState('');
@@ -41,15 +42,16 @@ export default function VerificationCenter() {
       setLoading(true);
       const [statusRes, roomsRes] = await Promise.allSettled([
         landlordApi.getVerificationStatus(),
-        roomsApi.getRooms({ page: 1, pageSize: 50 })
+        roomsApi.getRooms({ page: 1, pageSize: 50, landlordOnly: true })
       ]);
       
       if (statusRes.status === 'fulfilled' && statusRes.value?.status) {
         setCurrentStatus(statusRes.value);
+        setPropertyRequests(Array.isArray(statusRes.value.propertyRequests) ? statusRes.value.propertyRequests : []);
       }
       if (roomsRes.status === 'fulfilled' && roomsRes.value?.data) {
         setMyRooms(roomsRes.value.data);
-        if (roomsRes.value.data.length > 0) {
+        if (roomsRes.value.data.length > 0 && !selectedRoomId) {
           setSelectedRoomId(roomsRes.value.data[0].id);
           setPropAddress(roomsRes.value.data[0].address);
         }
@@ -178,6 +180,10 @@ export default function VerificationCenter() {
         description: 'Ban quản trị sẽ kiểm tra đối chiếu trong 24 giờ. Căn phòng sẽ nhận ngay +20 điểm Uy tín khi được phê duyệt.'
       });
       setPropertySubmittedSuccess(true);
+      setPropDocNumber('');
+      setPropFrontUrl('');
+      setPropBackUrl('');
+      fetchStatusAndRooms();
     } catch (err: any) {
       toast.error(err?.message || 'Không thể gửi hồ sơ xác minh chủ quyền.');
     } finally {
@@ -246,7 +252,7 @@ export default function VerificationCenter() {
         </div>
         <div className="grid grid-cols-4 gap-2 text-center text-[11px] font-medium pt-1">
           <div className={`p-1.5 rounded-lg transition-colors flex items-center justify-center gap-1 ${
-            (frontImageUrl || currentStatus) ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-slate-100 text-slate-500'
+            (frontImageUrl || (currentStatus && currentStatus.status !== 'NotSubmitted')) ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-slate-100 text-slate-500'
           }`}>
             <UploadCloud className="w-3.5 h-3.5" />
             <span>1. Tải lên</span>
@@ -341,7 +347,7 @@ export default function VerificationCenter() {
             </Card>
           )}
 
-          {(!currentStatus || currentStatus.status === 'Rejected') && (
+          {(!currentStatus || currentStatus.status === 'Rejected' || currentStatus.status === 'NotSubmitted') && (
             <Card className="bg-white rounded-[18px] shadow-clay-soft p-8 border-none space-y-6">
               <form onSubmit={handleSubmitIdentity} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -486,6 +492,37 @@ export default function VerificationCenter() {
               </p>
             </div>
           </div>
+
+          {propertyRequests.length > 0 && (
+            <Card className="bg-white rounded-[18px] border border-[#E2E8F0] p-5 space-y-3 shadow-2xs">
+              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                <FileCheck className="w-4 h-4 text-emerald-600" />
+                <span>Lịch sử hồ sơ chủ quyền đã nộp ({propertyRequests.length})</span>
+              </h4>
+              <div className="space-y-2">
+                {propertyRequests.slice(0, 5).map((pr) => (
+                  <div key={pr.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">
+                        {pr.documentType} ({pr.documentNumber || 'N/A'})
+                      </p>
+                      <p className="text-slate-500 truncate">{pr.propertyAddress || 'Chưa ghi địa chỉ'}</p>
+                      {pr.status === 'Rejected' && pr.rejectReason && (
+                        <p className="text-rose-600 mt-0.5">Lý do từ chối: {pr.rejectReason}</p>
+                      )}
+                    </div>
+                    <span className={`px-2.5 py-1 rounded-full font-bold text-[11px] shrink-0 self-start sm:self-center ${
+                      pr.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                      pr.status === 'Rejected' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+                      'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}>
+                      {pr.status === 'Approved' ? 'Đã duyệt' : pr.status === 'Rejected' ? 'Từ chối' : 'Chờ duyệt'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
 
           {propertySubmittedSuccess ? (
             <Card className="bg-[#F0FDF4] border border-[#DCFCE7] rounded-[18px] p-6 space-y-4 text-center">

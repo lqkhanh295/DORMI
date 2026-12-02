@@ -20,7 +20,8 @@ import {
   Home,
   Receipt,
   UserCheck,
-  AlertTriangle
+  AlertTriangle,
+  ShieldCheck
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { NotificationBell } from '../common/NotificationBell';
@@ -315,6 +316,14 @@ export function GlobalNav() {
                           >
                             <Receipt className="w-4 h-4 text-slate-500" />
                             <span>Lịch sử giao dịch</span>
+                          </Link>
+                          <Link
+                            to="/landlord/verify"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-[#00153D] transition-colors"
+                          >
+                            <ShieldCheck className="w-4 h-4 text-slate-500" />
+                            <span>Xác minh danh tính (KYC)</span>
                           </Link>
                         </>
                       )}

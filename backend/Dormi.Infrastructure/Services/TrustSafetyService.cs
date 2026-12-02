@@ -48,7 +48,7 @@ public class TrustSafetyService : ITrustSafetyService
 
         // 1. Identity Verification (+20 max)
         bool hasVerifiedIdentity = landlord.IsVerified || await _db.VerificationRequests
-            .AnyAsync(v => v.UserId == landlord.Id && v.DocumentType == "CCCD" && v.Status == "Approved");
+            .AnyAsync(v => v.UserId == landlord.Id && !VerificationDocumentTypes.PropertyTypes.Contains(v.DocumentType) && v.Status == "Approved");
         int identityPts = hasVerifiedIdentity ? 20 : 0;
         factors.Add(new TrustFactorItemDto
         {
@@ -64,7 +64,7 @@ public class TrustSafetyService : ITrustSafetyService
 
         // 2. Property Ownership Verification (+20 max)
         bool hasVerifiedProperty = room.IsPropertyVerified || await _db.VerificationRequests
-            .AnyAsync(v => (v.RoomId == room.Id || v.UserId == landlord.Id) && v.DocumentType == "PropertyCertificate" && v.Status == "Approved");
+            .AnyAsync(v => v.RoomId == room.Id && VerificationDocumentTypes.PropertyTypes.Contains(v.DocumentType) && v.Status == "Approved");
         int propertyPts = hasVerifiedProperty ? 20 : 0;
         factors.Add(new TrustFactorItemDto
         {
@@ -189,17 +189,63 @@ public class TrustSafetyService : ITrustSafetyService
     {
         var landlord = await _db.Users.FindAsync(landlordId);
         if (landlord == null) return ServiceResult<object>.NotFound("Không tìm thấy chủ trọ.");
+        if (landlord.Role != UserRole.Landlord && landlord.Role != UserRole.Admin)
+        {
+            return ServiceResult<object>.Fail("Chỉ tài khoản Chủ trọ mới có thể nộp hồ sơ xác minh chủ quyền bất động sản.", 400);
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.DocumentNumber) ||
+            string.IsNullOrWhiteSpace(dto.PropertyAddress) ||
+            string.IsNullOrWhiteSpace(dto.FrontImageUrl) ||
+            string.IsNullOrWhiteSpace(dto.BackImageUrl))
+        {
+            return ServiceResult<object>.Fail("Vui lòng cung cấp đầy đủ số giấy tờ, địa chỉ và hình ảnh 2 trang giấy tờ chủ quyền.", 400);
+        }
+
+        if (dto.RoomId.HasValue)
+        {
+            var room = await _db.Rooms.AsNoTracking().FirstOrDefaultAsync(r => r.Id == dto.RoomId.Value);
+            if (room == null) return ServiceResult<object>.NotFound("Không tìm thấy phòng trọ được chọn.");
+            if (room.LandlordId != landlordId && landlord.Role != UserRole.Admin)
+            {
+                return ServiceResult<object>.Forbidden("Bạn không có quyền gửi hồ sơ xác minh cho phòng trọ này.");
+            }
+        }
+
+        var docType = VerificationDocumentTypes.IsPropertyDocument(dto.DocumentType)
+            ? dto.DocumentType!.Trim()
+            : "PropertyCertificate";
+
+        var existingPending = dto.RoomId.HasValue
+            ? await _db.VerificationRequests
+                .Where(r => r.UserId == landlordId && r.RoomId == dto.RoomId && VerificationDocumentTypes.PropertyTypes.Contains(r.DocumentType) && r.Status == "Pending")
+                .OrderByDescending(r => r.SubmittedAt)
+                .FirstOrDefaultAsync()
+            : null;
+
+        if (existingPending != null)
+        {
+            existingPending.DocumentType = docType;
+            existingPending.DocumentNumber = dto.DocumentNumber.Trim();
+            existingPending.PropertyAddress = dto.PropertyAddress.Trim();
+            existingPending.FrontImageUrl = dto.FrontImageUrl.Trim();
+            existingPending.BackImageUrl = dto.BackImageUrl.Trim();
+            existingPending.SubmittedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            return ServiceResult<object>.Ok(new { message = "Đã cập nhật hồ sơ xác thực chủ quyền đang chờ duyệt.", requestId = existingPending.Id, status = "Pending" });
+        }
 
         var req = new VerificationRequest
         {
             Id = Guid.NewGuid(),
             UserId = landlordId,
             RoomId = dto.RoomId,
-            DocumentType = string.IsNullOrWhiteSpace(dto.DocumentType) ? "PropertyCertificate" : dto.DocumentType,
-            DocumentNumber = dto.DocumentNumber,
-            PropertyAddress = dto.PropertyAddress,
-            FrontImageUrl = dto.FrontImageUrl,
-            BackImageUrl = dto.BackImageUrl,
+            DocumentType = docType,
+            DocumentNumber = dto.DocumentNumber.Trim(),
+            PropertyAddress = dto.PropertyAddress.Trim(),
+            FrontImageUrl = dto.FrontImageUrl.Trim(),
+            BackImageUrl = dto.BackImageUrl.Trim(),
             Status = "Pending",
             SubmittedAt = DateTime.UtcNow
         };
@@ -207,7 +253,7 @@ public class TrustSafetyService : ITrustSafetyService
         _db.VerificationRequests.Add(req);
         await _db.SaveChangesAsync();
 
-        return ServiceResult<object>.Ok(new { message = "Đã gửi hồ sơ xác thực chủ quyền nhà. Ban quản trị sẽ thẩm định trong 24h.", requestId = req.Id });
+        return ServiceResult<object>.Ok(new { message = "Đã gửi hồ sơ xác thực chủ quyền nhà. Ban quản trị sẽ thẩm định trong 24h.", requestId = req.Id, status = "Pending" });
     }
 
     public async Task<ServiceResult<List<ModerationReportDto>>> GetModerationQueueAsync(string? status, string? riskLevel)
