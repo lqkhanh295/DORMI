@@ -27,8 +27,16 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             secretKey = _config["JWT_SECRET_KEY"] 
                 ?? _config["JWT_SECRET"]
                 ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY")
-                ?? Environment.GetEnvironmentVariable("JWT_SECRET")
-                ?? "DormiSuperSecretKeyForJWTAuthentication2026!#$SafeProductionResilienceKey";
+                ?? Environment.GetEnvironmentVariable("JWT_SECRET");
+            if (string.IsNullOrWhiteSpace(secretKey) || secretKey.Length < 32)
+            {
+                var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+                if (string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("JWT SecretKey must be configured (at least 32 characters) in Production.");
+                }
+                secretKey = "DormiSuperSecretKeyForJWTAuthentication2026!#$SafeProductionResilienceKey";
+            }
         }
         var issuer = _config["JwtSettings:Issuer"] ?? "DormiAPI";
         var audience = _config["JwtSettings:Audience"] ?? "DormiUsers";

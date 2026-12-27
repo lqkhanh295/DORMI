@@ -28,6 +28,7 @@ export default function RoomManagement() {
   const [uploadingImage, setUploadingImage] = useState(false);
   // ponytail: track in-flight Cloudinary uploads so we await them before submit
   const pendingUploads = useRef<Promise<void>[]>([]);
+  const uploadedUrlsMap = useRef<Map<string, string>>(new Map());
   
   const [customUtilityInput, setCustomUtilityInput] = useState('');
   const [customUtilityEditInput, setCustomUtilityEditInput] = useState('');
@@ -210,6 +211,7 @@ export default function RoomManagement() {
         // 2. Async Cloudinary sync in background — tracked so submit can await
         const uploadPromise = imagesApi.uploadImage(file).then(res => {
           if (res?.imageUrl) {
+            uploadedUrlsMap.current.set(compressedUrl, res.imageUrl);
             if (isEdit) {
               setEditingRoom(prev => prev ? {
                 ...prev,
@@ -225,6 +227,7 @@ export default function RoomManagement() {
         }).catch(() => {
           // If upload fails, fallback to clean remote URL, never keep raw base64
           const safeFallback = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+          uploadedUrlsMap.current.set(compressedUrl, safeFallback);
           if (isEdit) {
             setEditingRoom(prev => prev ? {
               ...prev,
@@ -339,9 +342,12 @@ export default function RoomManagement() {
         virtual3DUrl: editingRoom.virtual3DUrl,
         status: Number(editingRoom.status),
         imageUrls: editingRoom.images 
-          ? editingRoom.images.map(img => img.imageUrl.startsWith('data:') 
-              ? 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80' 
-              : img.imageUrl) 
+          ? editingRoom.images.map(img => {
+              const resolved = uploadedUrlsMap.current.get(img.imageUrl) ?? img.imageUrl;
+              return resolved.startsWith('data:')
+                ? 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'
+                : resolved;
+            })
           : []
       });
       toast.success('Đã lưu thay đổi thông tin phòng!');
@@ -371,10 +377,12 @@ export default function RoomManagement() {
         pendingUploads.current = [];
       }
 
-      const cleanImages = newRoom.imageUrls.map(url => url.startsWith('data:')
-        ? 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'
-        : url
-      );
+      const cleanImages = newRoom.imageUrls.map(url => {
+        const resolved = uploadedUrlsMap.current.get(url) ?? url;
+        return resolved.startsWith('data:')
+          ? 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'
+          : resolved;
+      });
       const finalImages = cleanImages.length > 0 
         ? cleanImages 
         : ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'];

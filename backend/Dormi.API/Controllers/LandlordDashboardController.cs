@@ -122,7 +122,7 @@ public class LandlordDashboardController : BaseApiController
 
     [HttpPost("payment/payos-confirm-webhook")]
     [HttpPost("/api/payos/confirm-webhook")]
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> ConfirmPayOSWebhook([FromBody] ConfirmPayOSWebhookDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto?.WebhookUrl))

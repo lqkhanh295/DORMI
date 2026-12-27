@@ -49,8 +49,12 @@ public class LandlordDashboardService : ILandlordDashboardService
         _payOS = payOS;
     }
 
-    private string GetVnpaySecret() => 
-        _configuration["Vnpay:HashSecret"] ?? _configuration["VNPAY_HASH_SECRET"] ?? "DORMI_VNPAY_SECRET_KEY_EXEMPLAR_2026";
+    private string GetVnpaySecret()
+    {
+        var secret = _configuration["Vnpay:HashSecret"] ?? _configuration["VNPAY_HASH_SECRET"];
+        if (!string.IsNullOrWhiteSpace(secret)) return secret;
+        return _env.IsDevelopment() ? "DORMI_VNPAY_SECRET_KEY_EXEMPLAR_2026" : string.Empty;
+    }
 
     public async Task<ServiceResult<LandlordAnalyticsDto>> GetAnalyticsAsync(Guid landlordId, bool refresh = false)
     {
@@ -650,8 +654,8 @@ public class LandlordDashboardService : ILandlordDashboardService
             }
         }
 
-        // 2. Direct confirmation for VietQR bank transfer in development / demo mode
-        if (_payOS == null || _env.IsDevelopment())
+        // 2. Direct confirmation for VietQR bank transfer in development / demo mode only
+        if (_env.IsDevelopment() && _payOS == null)
         {
             await ActivateTransactionBenefitsAsync(transaction);
             return ServiceResult<object>.Ok(new { message = "Xác nhận thanh toán VietQR thành công! Gói dịch vụ của bạn đã được kích hoạt.", status = "Completed" });
@@ -661,6 +665,10 @@ public class LandlordDashboardService : ILandlordDashboardService
         if (!string.IsNullOrWhiteSpace(dto.SecureHash))
         {
             var secret = GetVnpaySecret();
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                return ServiceResult<object>.Fail("VNPay HashSecret chưa được cấu hình.", 500);
+            }
             var expectedHash = ComputeHmacSha512(secret, $"vnp_ResponseCode={dto.ResponseCode ?? "00"}&vnp_TxnRef={dto.TransactionRef}");
             if (string.Equals(expectedHash, dto.SecureHash, StringComparison.OrdinalIgnoreCase) && dto.ResponseCode == "00")
             {

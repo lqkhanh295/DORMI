@@ -42,8 +42,18 @@ if (string.IsNullOrWhiteSpace(secretKey) || secretKey.Length < 32)
     secretKey = builder.Configuration["JWT_SECRET_KEY"] 
         ?? builder.Configuration["JWT_SECRET"]
         ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY")
-        ?? Environment.GetEnvironmentVariable("JWT_SECRET")
-        ?? "DormiSuperSecretKeyForJWTAuthentication2026!#$SafeProductionResilienceKey";
+        ?? Environment.GetEnvironmentVariable("JWT_SECRET");
+    if (string.IsNullOrWhiteSpace(secretKey) || secretKey.Length < 32)
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            secretKey = "DormiSuperSecretKeyForJWTAuthentication2026!#$SafeProductionResilienceKey";
+        }
+        else
+        {
+            throw new InvalidOperationException("JWT SecretKey must be configured (at least 32 characters) in non-Development environments.");
+        }
+    }
 }
 var issuer = builder.Configuration["JwtSettings:Issuer"] ?? "DormiAPI";
 var audience = builder.Configuration["JwtSettings:Audience"] ?? "DormiUsers";
@@ -166,8 +176,7 @@ app.UseExceptionHandler(exceptionHandlerApp =>
         }
 
         var showDetails = app.Environment.IsDevelopment() 
-            || app.Configuration.GetValue<bool>("ShowDetailedErrors")
-            || context.Request.Headers.ContainsKey("X-Debug-Error");
+            || app.Configuration.GetValue<bool>("ShowDetailedErrors");
 
         await context.Response.WriteAsJsonAsync(new
         {
@@ -256,7 +265,7 @@ app.MapGet("/health", async (Dormi.Infrastructure.Data.DormiDbContext db, Micros
     }, statusCode: overallHealthy ? 200 : 503);
 });
 app.MapControllers();
-app.MapHub<Dormi.API.Hubs.ChatHub>("/hubs/chat");
+app.MapHub<Dormi.Infrastructure.Hubs.ChatHub>("/hubs/chat");
 
 // 1. ALWAYS Ensure database schema and tables exist in ALL environments (including Production)
 try

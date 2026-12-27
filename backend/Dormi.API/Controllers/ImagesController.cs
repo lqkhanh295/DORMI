@@ -22,6 +22,7 @@ public class ImagesController : BaseApiController
     /// Upload general image
     /// </summary>
     [HttpPost("upload")]
+    [Authorize]
     public async Task<IActionResult> UploadImage(IFormFile file)
     {
         var result = await _roomService.UploadGeneralImageAsync(file);

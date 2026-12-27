@@ -391,6 +391,15 @@ export const useStore = create<AppState>()(
   )
 );
 
+// Keep in-memory Zustand auth state synchronized when api.ts clears expired tokens
+if (typeof window !== 'undefined') {
+  window.addEventListener('dormi:unauthorized', () => {
+    if (useStore.getState().currentUser) {
+      useStore.getState().logout();
+    }
+  });
+}
+
 // One-time sanitization of legacy browser localStorage to prevent mock data leaks
 try {
   const legacyStore = localStorage.getItem('dormi-storage');

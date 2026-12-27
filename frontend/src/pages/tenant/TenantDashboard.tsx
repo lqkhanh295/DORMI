@@ -71,7 +71,7 @@ export default function TenantDashboard() {
   };
 
   useEffect(() => {
-    if (listings.length === 0) {
+    if (useStore.getState().listings.length === 0) {
       fetchListings();
     }
     loadData();
@@ -87,7 +87,7 @@ export default function TenantDashboard() {
       setFavorites(prev => {
         if (isSaved) {
           if (prev.some(f => f.id === roomId)) return prev;
-          const foundInListings = listings.find(r => r.id === roomId);
+          const foundInListings = useStore.getState().listings.find(r => r.id === roomId);
           const newFav = foundInListings || room || { id: roomId };
           return [newFav, ...prev];
         } else {
@@ -114,7 +114,7 @@ export default function TenantDashboard() {
       window.removeEventListener('appointment-created', handleRealtimeAppointment);
       window.removeEventListener('favorite-toggled', handleFavoriteToggled);
     };
-  }, [fetchListings, listings]);
+  }, [fetchListings]);
 
   const handleCancelAppointment = async (id: string) => {
     if (!window.confirm('Bạn có chắc chắn muốn hủy lịch hẹn xem phòng này?')) return;

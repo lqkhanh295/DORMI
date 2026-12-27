@@ -401,6 +401,24 @@ public class PostRentalService : IPostRentalService
             });
         }
 
+        if (_payOS == null)
+        {
+            return ServiceResult<RentalPaymentScheduleDto>.Fail("Cổng thanh toán PayOS chưa được cấu hình.", 500);
+        }
+
+        try
+        {
+            var payOsInfo = await _payOS.PaymentRequests.GetAsync(orderCode);
+            if (payOsInfo == null || !payOsInfo.Status.ToString().Equals("PAID", StringComparison.OrdinalIgnoreCase))
+            {
+                return ServiceResult<RentalPaymentScheduleDto>.Fail("Giao dịch chưa được thanh toán thành công trên cổng PayOS.", 400);
+            }
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<RentalPaymentScheduleDto>.Fail($"Không thể xác thực giao dịch PayOS: {ex.Message}", 400);
+        }
+
         schedule.Status = "Paid";
         schedule.PaidAt = DateTime.UtcNow;
         schedule.PaymentMethod = "PayOS";
@@ -733,6 +751,14 @@ public class PostRentalService : IPostRentalService
 
         if (lease == null) return ServiceResult<LeaseContractResponseDto>.NotFound("Không tìm thấy hợp đồng thuê.");
         if (lease.LandlordId != userId && lease.TenantId != userId) return ServiceResult<LeaseContractResponseDto>.Forbidden();
+        if (lease.RenewalStatus != "Requested")
+        {
+            return ServiceResult<LeaseContractResponseDto>.Fail("Hợp đồng không có yêu cầu gia hạn đang chờ phản hồi.", 400);
+        }
+        if (userId != lease.LandlordId && dto.CounterEndDate.HasValue)
+        {
+            return ServiceResult<LeaseContractResponseDto>.Fail("Chỉ chủ nhà mới có quyền đề xuất ngày kết thúc đối ứng.", 403);
+        }
 
         if (dto.Accepted)
         {

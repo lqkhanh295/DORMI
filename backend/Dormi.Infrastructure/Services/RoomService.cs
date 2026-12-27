@@ -113,11 +113,11 @@ public class RoomService : IRoomService
             return false;
         }
 
-        var allowedExtensions = new[] { ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".gif", ".bmp", ".svg", ".avif", ".heic", ".heif", ".ico", ".tiff", ".tif" };
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".gif", ".bmp", ".avif", ".heic", ".heif", ".tiff", ".tif" };
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (string.IsNullOrEmpty(ext) || !allowedExtensions.Contains(ext))
         {
-            errorMessage = "Định dạng tập tin không được hỗ trợ. Chấp nhận các định dạng: JPG, PNG, WEBP, GIF, SVG, AVIF, HEIC, BMP, ICO, TIFF.";
+            errorMessage = "Định dạng tập tin không được hỗ trợ. Chấp nhận các định dạng: JPG, PNG, WEBP, GIF, AVIF, HEIC, BMP, TIFF.";
             return false;
         }
 
@@ -135,11 +135,6 @@ public class RoomService : IRoomService
     {
         try
         {
-            if (file.ContentType?.StartsWith("image/") == true && (ext == ".svg" || ext == ".ico"))
-            {
-                return true;
-            }
-
             using var stream = file.OpenReadStream();
             if (stream.Length < 4) return false;
             var header = new byte[Math.Min(stream.Length, 128)];
@@ -158,18 +153,14 @@ public class RoomService : IRoomService
                 ".avif" => bytesRead >= 12 && (
                     (header[4] == 0x66 && header[5] == 0x74 && header[6] == 0x79 && header[7] == 0x70) ||
                     System.Text.Encoding.ASCII.GetString(header, 0, bytesRead).Contains("avif")),
-                ".svg" => (file.ContentType?.Contains("svg") == true) || 
-                          System.Text.Encoding.UTF8.GetString(header, 0, bytesRead).Contains("<svg") ||
-                          System.Text.Encoding.UTF8.GetString(header, 0, bytesRead).Contains("<?xml"),
-                ".ico" => header[0] == 0x00 && header[1] == 0x00 && (header[2] == 0x01 || header[2] == 0x02) && header[3] == 0x00,
                 ".tiff" or ".tif" => (header[0] == 0x49 && header[1] == 0x49 && header[2] == 0x2A && header[3] == 0x00) ||
                                      (header[0] == 0x4D && header[1] == 0x4D && header[2] == 0x00 && header[3] == 0x2A),
-                _ => file.ContentType?.StartsWith("image/") == true
+                _ => false
             };
         }
         catch
         {
-            return file.ContentType?.StartsWith("image/") == true;
+            return false;
         }
     }
 

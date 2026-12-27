@@ -6,6 +6,22 @@ import { type Listing } from '../../store/useStore';
 import { getCoordinatesForAddress, calculateDistanceKm, formatDistance, type GeoLocation } from '../../utils/geoUtils';
 import { Navigation, Crosshair, ZoomIn, ZoomOut, Compass } from 'lucide-react';
 
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const safeImageUrl = (url: unknown): string => {
+  const s = String(url ?? '').trim();
+  if (s.startsWith('https://') || s.startsWith('http://') || s.startsWith('/') || s.startsWith('data:image/')) {
+    return escapeHtml(s);
+  }
+  return '';
+};
+
 interface RoomMapViewProps {
   rooms: Listing[];
   selectedRoomId?: string | null;
@@ -197,10 +213,16 @@ export default function RoomMapView({
         : null;
 
       // Modern Airbnb-style price pill marker
-      const priceText = formatShortPrice(room.price);
+      const priceText = escapeHtml(formatShortPrice(room.price));
+      const safeId = escapeHtml(room.id);
+      const safeTitle = escapeHtml(room.title);
+      const safeType = escapeHtml(room.type || 'Phòng trọ');
+      const safeAddress = escapeHtml(room.address);
+      const safeImg = safeImageUrl(room.image);
+
       const markerHtml = `
         <div 
-          id="marker-pill-${room.id}"
+          id="marker-pill-${safeId}"
           class="room-pill-marker"
         >
           <span>${priceText}</span>
@@ -219,37 +241,37 @@ export default function RoomMapView({
       // Popup Content Card
       const popupHtml = `
         <div style="font-family: inherit; width: 240px; overflow: hidden; border-radius: 14px; background: #fff;">
-          <a href="/room/${room.id}" style="display: block; width: 100%; height: 130px; overflow: hidden; position: relative; background: #EEF2F6; text-decoration: none;">
-            <img src="${room.image}" alt="${room.title}" style="width: 100%; height: 100%; object-fit: cover;" />
+          <a href="/room/${safeId}" style="display: block; width: 100%; height: 130px; overflow: hidden; position: relative; background: #EEF2F6; text-decoration: none;">
+            <img src="${safeImg}" alt="${safeTitle}" style="width: 100%; height: 100%; object-fit: cover;" />
             <div style="position: absolute; top: 8px; left: 8px; background: rgba(0,21,61,0.85); backdrop-filter: blur(4px); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;">
-              ${room.type || 'Phòng trọ'}
+              ${safeType}
             </div>
           </a>
           <div style="padding: 12px;">
             <div style="font-weight: 800; color: #00153D; font-size: 16px; margin-bottom: 4px;">
               ${Number(room.price).toLocaleString('vi-VN')} ₫/tháng
             </div>
-            <a href="/room/${room.id}" style="text-decoration: none; display: block; margin-bottom: 6px;">
+            <a href="/room/${safeId}" style="text-decoration: none; display: block; margin-bottom: 6px;">
               <h4 style="font-weight: 600; color: #0F172A; font-size: 13px; margin: 0; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                ${room.title}
+                ${safeTitle}
               </h4>
             </a>
             <p style="font-size: 11px; color: #64748B; margin: 0 0 6px 0; display: flex; align-items: center; gap: 4px;">
               <span style="display: inline-flex; align-items: center;">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
               </span>
-              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${room.address}</span>
+              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${safeAddress}</span>
             </p>
             ${distance !== null ? `
               <div style="font-size: 11px; font-weight: 700; color: #16803C; margin-bottom: 10px; display: flex; align-items: center; gap: 4px;">
                 <span style="display: inline-flex; align-items: center;">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#16803C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
                 </span>
-                <span>Cách bạn: ${formatDistance(distance)}</span>
+                <span>Cách bạn: ${escapeHtml(formatDistance(distance))}</span>
               </div>
             ` : '<div style="margin-bottom: 10px;"></div>'}
             <a 
-              href="/room/${room.id}"
+              href="/room/${safeId}"
               style="display: block; width: 100%; text-align: center; text-decoration: none; box-sizing: border-box; background: #00153D; color: #FFFFFF; padding: 9px 0; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,21,61,0.25);"
             >
               Xem chi tiết phòng

@@ -2812,31 +2812,20 @@ public class BackendLogicTests
         var postRentalService = new PostRentalService(db, kafkaProducer, null, config, null);
 
         var res = await postRentalService.SettleDepositPaymentByOrderCodeAsync(orderCode);
-        Assert.True(res.Success);
-        Assert.Equal("Paid", res.Data?.Status);
-        Assert.NotNull(res.Data?.PaidAt);
+        Assert.False(res.Success);
+        Assert.Equal(500, res.StatusCode);
 
-        // Verify DB updates
+        // Verify DB was NOT mutated without PayOS verification
         var updatedSchedule = await db.RentalPaymentSchedules.FindAsync(depositSchedule.Id);
-        Assert.Equal("Paid", updatedSchedule?.Status);
-        Assert.NotNull(updatedSchedule?.PaidAt);
+        Assert.Equal("Pending", updatedSchedule?.Status);
+        Assert.Null(updatedSchedule?.PaidAt);
 
         var updatedTxn = await db.PaymentTransactions.FindAsync(txn.Id);
-        Assert.Equal("Completed", updatedTxn?.Status);
-        Assert.NotNull(updatedTxn?.CompletedAt);
+        Assert.Equal("Pending", updatedTxn?.Status);
+        Assert.Null(updatedTxn?.CompletedAt);
 
         var updatedRoom = await db.Rooms.FindAsync(room.Id);
-        Assert.Equal(RoomStatus.Rented, updatedRoom?.Status);
-
-        // Verify Notifications created in DB
-        var notifs = await db.Notifications.ToListAsync();
-        Assert.True(notifs.Count >= 2);
-        Assert.Contains(notifs, n => n.UserId == tenant.Id && n.Title.Contains("đặt cọc"));
-        Assert.Contains(notifs, n => n.UserId == landlord.Id && n.Title.Contains("đặt cọc"));
-
-        // Verify Kafka events
-        var kafkaEvts = kafkaProducer.PublishedEvents.Where(e => e.EventType == "DepositPaymentPaid").ToList();
-        Assert.Equal(2, kafkaEvts.Count);
+        Assert.NotEqual(RoomStatus.Rented, updatedRoom?.Status);
     }
 
     private class TestKafkaProducer : IKafkaProducer
@@ -3229,16 +3218,15 @@ public class BackendLogicTests
 
         var actionResult = await controller.SettleDeposit(orderCode);
         var objResult = Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.ObjectResult>(actionResult);
-        Assert.Equal(200, objResult.StatusCode);
-        Assert.NotNull(objResult.Value);
+        Assert.Equal(500, objResult.StatusCode);
 
-        // Verify that database state was updated
+        // Verify that database state was NOT updated without PayOS verification
         var updatedSchedule = await db.RentalPaymentSchedules.FindAsync(depositSchedule.Id);
-        Assert.Equal("Paid", updatedSchedule?.Status);
-        Assert.NotNull(updatedSchedule?.PaidAt);
+        Assert.Equal("Pending", updatedSchedule?.Status);
+        Assert.Null(updatedSchedule?.PaidAt);
 
         var updatedTxn = await db.PaymentTransactions.FindAsync(txn.Id);
-        Assert.Equal("Completed", updatedTxn?.Status);
+        Assert.Equal("Pending", updatedTxn?.Status);
     }
 
     [Fact]

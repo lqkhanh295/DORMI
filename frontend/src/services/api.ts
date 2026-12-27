@@ -115,6 +115,10 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
         }
       } catch {}
 
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('dormi:unauthorized'));
+      }
+
       const error: any = new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.');
       error.data = errorData;
       error.status = 401;
