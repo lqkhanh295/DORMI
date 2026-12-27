@@ -854,8 +854,9 @@ public class LandlordDashboardService : ILandlordDashboardService
             var room = await _db.Rooms.FindAsync(transaction.RoomId.Value);
             if (room != null)
             {
-                var durationDays = transaction.Description.Contains("7days") ? 7 : (transaction.Description.Contains("3days") ? 3 : 1);
-                var boostType = transaction.Description.Contains("7days") ? "7days" : (transaction.Description.Contains("3days") ? "3days" : "24h");
+                var desc = transaction.Description ?? string.Empty;
+                var durationDays = desc.StartsWith("Đẩy tin 7days ", StringComparison.Ordinal) ? 7 : (desc.StartsWith("Đẩy tin 3days ", StringComparison.Ordinal) ? 3 : 1);
+                var boostType = desc.StartsWith("Đẩy tin 7days ", StringComparison.Ordinal) ? "7days" : (desc.StartsWith("Đẩy tin 3days ", StringComparison.Ordinal) ? "3days" : "24h");
                 room.IsBoosted = true;
                 room.BoostType = boostType;
                 room.BoostExpiresAt = DateTime.UtcNow.AddDays(durationDays);

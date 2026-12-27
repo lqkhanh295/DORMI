@@ -131,9 +131,9 @@ export default function TenantDashboard() {
     }
   };
 
-  // Metrics
-  const approvedAppsCount = applications.filter(a => a.status === 1).length;
-  const pendingAppsCount = applications.filter(a => a.status === 0 || a.status === 2).length;
+  // Metrics (ApplicationStatus: 0=Draft, 1=Submitted, 2=UnderReview, 3=MoreInfoRequested, 4=Approved)
+  const approvedAppsCount = applications.filter(a => a.status === 4).length;
+  const pendingAppsCount = applications.filter(a => a.status === 1 || a.status === 2 || a.status === 3).length;
   const pendingLeasesCount = leases.filter(l => l.status === 'PendingSignature' || l.status === 'Draft').length;
   const activeLease = leases.find(l => l.status === 'Active' || l.status === 'Signed');
   const activeLeasedRoomIds = new Set(leases.filter(l => l.status === 'Active' || l.status === 'Signed').map(l => l.roomId).filter(Boolean));

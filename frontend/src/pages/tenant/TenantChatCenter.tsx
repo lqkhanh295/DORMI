@@ -153,7 +153,11 @@ export default function TenantChatCenter() {
       }
       return prev;
     });
-    await sendMessageWithApi(selectedContact.id, msgText);
+    const ok = await sendMessageWithApi(selectedContact.id, msgText);
+    if (!ok) {
+      setInputText(msgText);
+      toast.error('Không thể gửi tin nhắn. Vui lòng thử lại.');
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

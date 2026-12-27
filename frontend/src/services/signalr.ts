@@ -8,9 +8,10 @@ const HUB_URL = API_BASE.replace(/\/api\/?$/, '') + '/hubs/chat';
 class SignalRService {
   private connection: signalR.HubConnection | null = null;
   private isConnecting: boolean = false;
+  private activeUserId: string | null = null;
 
   public async startConnection(userId: string, token?: string, role?: string) {
-    if (this.connection?.state === signalR.HubConnectionState.Connected) {
+    if (this.connection?.state === signalR.HubConnectionState.Connected && this.activeUserId === userId) {
       if (role?.toLowerCase() === 'admin') {
         try {
           await this.connection.invoke('JoinAdminGroup');
@@ -21,13 +22,22 @@ class SignalRService {
       return;
     }
 
+    if (this.connection && this.activeUserId !== userId) {
+      await this.stopConnection();
+    }
+
     if (this.isConnecting) return;
     this.isConnecting = true;
+    this.activeUserId = userId;
 
     try {
       this.connection = new signalR.HubConnectionBuilder()
         .withUrl(HUB_URL, {
-          accessTokenFactory: () => token || '',
+          accessTokenFactory: () =>
+            useStore.getState().currentUser?.token ||
+            (typeof localStorage !== 'undefined' ? localStorage.getItem('dormi_jwt_token') : null) ||
+            token ||
+            '',
           skipNegotiation: false,
           transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling
         })

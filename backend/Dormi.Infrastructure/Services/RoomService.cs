@@ -481,7 +481,12 @@ public class RoomService : IRoomService
     public async Task<ServiceResult<List<RoomResponseDto>>> GetFeaturedRoomsAsync(int limit = 6)
     {
         var cacheKey = $"featured_rooms_{limit}";
-        var cached = await _cache.GetStringAsync(cacheKey);
+        string? cached = null;
+        try
+        {
+            cached = await _cache.GetStringAsync(cacheKey);
+        }
+        catch { }
         if (!string.IsNullOrEmpty(cached))
         {
             try

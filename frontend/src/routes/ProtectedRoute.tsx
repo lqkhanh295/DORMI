@@ -13,7 +13,7 @@ export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   const isAuthenticated = !!currentUser;
   const role = currentUser?.role || null;
 
-  const isUnauthorized = Boolean(allowedRoles && role && !allowedRoles.includes(role));
+  const isUnauthorized = Boolean(allowedRoles && role && role !== 'Admin' && !allowedRoles.includes(role));
 
   useEffect(() => {
     if (isUnauthorized) {

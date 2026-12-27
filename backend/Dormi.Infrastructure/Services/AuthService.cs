@@ -57,7 +57,7 @@ public class AuthService : IAuthService
     private static bool IsDevelopment()
     {
         var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        return string.IsNullOrEmpty(env) || string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string HashSha256Hex(string input)
@@ -817,15 +817,14 @@ public class AuthService : IAuthService
                     {
                         Id = Guid.NewGuid(),
                         UserId = user.Id,
-                        Title = "Mã xác thực đặt lại mật khẩu",
-                        Message = $"Mã xác thực của bạn là: {otp} (có hiệu lực trong 5 phút).",
+                        Title = "Yêu cầu đặt lại mật khẩu",
+                        Message = "Một mã xác thực đặt lại mật khẩu đã được gửi tới email của bạn.",
                         Type = "Security",
                         EventType = "PasswordResetOtp",
                         CreatedAt = DateTime.UtcNow,
                         Metadata = new System.Collections.Generic.Dictionary<string, object?>
                         {
-                            ["Email"] = user.Email,
-                            ["Otp"] = otp
+                            ["Email"] = MaskEmail(user.Email)
                         }
                     });
                 }

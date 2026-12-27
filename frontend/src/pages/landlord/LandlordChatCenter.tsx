@@ -189,7 +189,11 @@ export default function LandlordChatCenter() {
       }
       return prev;
     });
-    await sendMessageWithApi(selectedContact.id, text);
+    const ok = await sendMessageWithApi(selectedContact.id, text);
+    if (!ok) {
+      setInputText(text);
+      toast.error('Không thể gửi tin nhắn. Vui lòng thử lại.');
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

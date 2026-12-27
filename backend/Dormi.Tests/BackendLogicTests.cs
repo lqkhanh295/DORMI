@@ -3255,29 +3255,38 @@ public class BackendLogicTests
         Assert.False(emptyRes.Success);
         Assert.Equal(400, emptyRes.StatusCode);
 
-        // 2. New user Google login with dev token should register and return token
-        var googleDto = new GoogleLoginDto
+        var prevEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
+        try
         {
-            IdToken = "dev_google_token:google.student@dormi.vn:Google Student:https://example.com/avatar.jpg",
-            Role = UserRole.Customer
-        };
-        var loginRes = await authService.LoginWithGoogleAsync(googleDto);
-        Assert.True(loginRes.Success);
-        Assert.NotNull(loginRes.Data?.Token);
-        Assert.Equal("google.student@dormi.vn", loginRes.Data?.User?.Email);
-        Assert.Equal("Google Student", loginRes.Data?.User?.FullName);
-        Assert.Equal(UserRole.Customer, loginRes.Data?.User?.Role);
+            // 2. New user Google login with dev token should register and return token
+            var googleDto = new GoogleLoginDto
+            {
+                IdToken = "dev_google_token:google.student@dormi.vn:Google Student:https://example.com/avatar.jpg",
+                Role = UserRole.Customer
+            };
+            var loginRes = await authService.LoginWithGoogleAsync(googleDto);
+            Assert.True(loginRes.Success);
+            Assert.NotNull(loginRes.Data?.Token);
+            Assert.Equal("google.student@dormi.vn", loginRes.Data?.User?.Email);
+            Assert.Equal("Google Student", loginRes.Data?.User?.FullName);
+            Assert.Equal(UserRole.Customer, loginRes.Data?.User?.Role);
 
-        // 3. User should exist in DB
-        var userInDb = await db.Users.FirstOrDefaultAsync(u => u.Email == "google.student@dormi.vn");
-        Assert.NotNull(userInDb);
-        Assert.True(userInDb.IsVerified);
-        Assert.Equal("https://example.com/avatar.jpg", userInDb.AvatarUrl);
+            // 3. User should exist in DB
+            var userInDb = await db.Users.FirstOrDefaultAsync(u => u.Email == "google.student@dormi.vn");
+            Assert.NotNull(userInDb);
+            Assert.True(userInDb.IsVerified);
+            Assert.Equal("https://example.com/avatar.jpg", userInDb.AvatarUrl);
 
-        // 4. Repeated login with same Google account should succeed and not create duplicate
-        var repeatRes = await authService.LoginWithGoogleAsync(googleDto);
-        Assert.True(repeatRes.Success);
-        Assert.Equal(userInDb.Id, repeatRes.Data?.User?.Id);
+            // 4. Repeated login with same Google account should succeed and not create duplicate
+            var repeatRes = await authService.LoginWithGoogleAsync(googleDto);
+            Assert.True(repeatRes.Success);
+            Assert.Equal(userInDb.Id, repeatRes.Data?.User?.Id);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", prevEnv);
+        }
 
         var count = await db.Users.CountAsync(u => u.Email == "google.student@dormi.vn");
         Assert.Equal(1, count);

@@ -28,22 +28,46 @@ export default function PaymentReturn() {
   const [paymentState, setPaymentState] = useState<'success' | 'cancelled' | 'pending'>('pending');
 
   useEffect(() => {
+    let active = true;
+
     if (cancelParam === 'true' || statusParam?.toUpperCase() === 'CANCELLED') {
       setPaymentState('cancelled');
-    } else if (statusParam?.toUpperCase() === 'PAID' || codeParam === '00' || (orderCode && cancelParam !== 'true')) {
-      setPaymentState('success');
+      return;
+    }
 
-      // ponytail: Auto-settle payment immediately upon successful return to ensure instant DB consistency
-      if (orderCode) {
-        if (type === 'deposit') {
-          postRentalApi.settleDeposit(orderCode).catch(() => {});
-        } else if (type === 'package' || type === 'subscription' || type === 'service') {
-          landlordApi.checkPaymentStatus(orderCode).catch(() => {});
-        }
+    if (orderCode) {
+      setPaymentState('pending');
+      if (type === 'deposit') {
+        postRentalApi.settleDeposit(orderCode)
+          .then(() => {
+            if (active) setPaymentState('success');
+          })
+          .catch(() => {
+            if (active) setPaymentState('cancelled');
+          });
+      } else if (type === 'package' || type === 'subscription' || type === 'service') {
+        landlordApi.checkPaymentStatus(orderCode)
+          .then((res: any) => {
+            if (!active) return;
+            if (res?.status === 'Completed' || res?.paid === true || statusParam?.toUpperCase() === 'PAID' || codeParam === '00') {
+              setPaymentState('success');
+            } else {
+              setPaymentState('pending');
+            }
+          })
+          .catch(() => {
+            if (active) setPaymentState('cancelled');
+          });
+      } else if (statusParam?.toUpperCase() === 'PAID' || codeParam === '00') {
+        setPaymentState('success');
       }
     } else {
       setPaymentState('pending');
     }
+
+    return () => {
+      active = false;
+    };
   }, [statusParam, cancelParam, codeParam, orderCode, type]);
 
   return (

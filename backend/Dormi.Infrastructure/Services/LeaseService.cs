@@ -137,6 +137,10 @@ public class LeaseService : ILeaseService
             linkedApplication = await _db.RentalApplications.FindAsync(dto.RentalApplicationId.Value);
             if (linkedApplication != null)
             {
+                if (linkedApplication.RoomId != dto.RoomId || linkedApplication.TenantId != dto.TenantId)
+                {
+                    return ServiceResult<LeaseContractResponseDto>.Forbidden("Hồ sơ thuê phòng không khớp với phòng hoặc khách thuê được chọn.");
+                }
                 linkedApplication.Status = ApplicationStatus.Approved;
                 linkedApplication.ReviewedAt = DateTime.UtcNow;
             }

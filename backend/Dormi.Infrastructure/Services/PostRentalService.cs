@@ -82,6 +82,7 @@ public class PostRentalService : IPostRentalService
 
         if (lease == null) return ServiceResult<RentalPaymentScheduleDto>.NotFound("Không tìm thấy hợp đồng thuê.");
         if (lease.LandlordId != landlordId) return ServiceResult<RentalPaymentScheduleDto>.Forbidden();
+        if (dto.Amount <= 0) return ServiceResult<RentalPaymentScheduleDto>.Fail("Số tiền thanh toán phải lớn hơn 0.", 400);
 
         var schedule = new RentalPaymentSchedule
         {
@@ -843,6 +844,8 @@ public class PostRentalService : IPostRentalService
 
         if (lease == null) return ServiceResult<LeaseContractResponseDto>.NotFound("Không tìm thấy hợp đồng thuê.");
         if (lease.LandlordId != landlordId) return ServiceResult<LeaseContractResponseDto>.Forbidden();
+        if (dto.DeductionsAmount < 0) return ServiceResult<LeaseContractResponseDto>.Fail("Số tiền khấu trừ không được âm.", 400);
+        if (lease.Status == "Terminated") return ServiceResult<LeaseContractResponseDto>.Fail("Hợp đồng này đã được tất toán trả phòng trước đó.", 400);
 
         // ponytail: Distributed lock protects concurrent double checkout or double deposit settlement
         var lockKey = $"settle_deposit:{leaseId}";

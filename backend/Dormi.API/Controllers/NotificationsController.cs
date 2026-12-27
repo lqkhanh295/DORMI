@@ -52,7 +52,7 @@ public class NotificationsController : BaseApiController
     /// Endpoint kiểm tra đẩy sự kiện vào Apache Kafka và kích hoạt Consumer xử lý bất đồng bộ
     /// </summary>
     [HttpPost("test-kafka")]
-    [AllowAnonymous]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> TestKafkaPublish([FromServices] IKafkaProducer kafkaProducer, [FromBody] KafkaTestRequest? request)
     {
         var userId = GetCurrentUserId() ?? Guid.NewGuid();
